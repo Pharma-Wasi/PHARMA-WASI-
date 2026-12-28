@@ -20,7 +20,7 @@ Aplicación web de **Farmacia Pharma-Wasi** (Cochabamba, Bolivia), construida co
 - **Explorar por Categoría**: Pills funcionales (*Todos*, *Medicamentos*, *Vitaminas*, *Cuidado Personal*, *Ofertas*) y grilla de 6 tarjetas cuadradas que filtran los productos en vivo.
 - **Productos Destacados / Catálogo**: Tarjetas horizontales compactas con precio naranja en `Bs.`, precio anterior tachado, porcentaje de descuento y botón *Agregar*.
 - **Drawer del Carrito y Modal Subir Receta**: Envío automático de pedidos y cotizaciones a `https://wa.me/59176913202?text=...`.
-- **Franja WhatsApp + Footer**: Dirección en Av. Villazón Km 7 1/2, frente al Surtidor Q.K., Cochabamba, Bolivia, horarios configurables, enlaces rápidos y redes sociales.
+- **Franja WhatsApp + Footer**: Dirección en Av. Villazón Km 7 1/2, frente al Surtidor Q.K., esq. Calle Asunción, Cochabamba, Bolivia, horarios configurables, enlaces rápidos y redes sociales.
 
 ## Comandos
 

@@ -27,24 +27,24 @@ export function Footer() {
           </p>
           <div className="footer__socials" aria-label="Redes sociales de Pharma-Wasi">
             <a
-              href={APP_CONFIG.social.facebook}
+              href={APP_CONFIG.social.facebook.url}
               target="_blank"
               rel="noopener noreferrer"
               className="footer__social-link"
-              aria-label="Facebook de Pharma-Wasi"
+              aria-label={`Facebook de ${APP_CONFIG.social.facebook.label}`}
             >
               <Globe size={16} aria-hidden="true" />
-              <span>Facebook</span>
+              <span>Facebook · {APP_CONFIG.social.facebook.label}</span>
             </a>
             <a
-              href={APP_CONFIG.social.instagram}
+              href={APP_CONFIG.social.tiktok.url}
               target="_blank"
               rel="noopener noreferrer"
               className="footer__social-link"
-              aria-label="Instagram de Pharma-Wasi"
+              aria-label={`TikTok de ${APP_CONFIG.social.tiktok.label}`}
             >
               <Share2 size={16} aria-hidden="true" />
-              <span>Instagram</span>
+              <span>TikTok · {APP_CONFIG.social.tiktok.label}</span>
             </a>
             <a
               href={whatsappUrl}

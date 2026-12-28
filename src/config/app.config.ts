@@ -16,7 +16,7 @@ export const WHATSAPP_DISPLAY = '+591 76913202'
 
 export const STORE_HOURS =
   import.meta.env.VITE_STORE_HOURS?.trim() ||
-  'Lunes a Sábado: 08:00 – 21:00 · Domingos: 09:00 – 19:00'
+  'Lunes a Sábado: 07:00 a 23:30 · Domingo: 07:00 a 22:30'
 
 export const APP_CONFIG = {
   name: import.meta.env.VITE_APP_NAME?.trim() || 'Pharma-Wasi',
@@ -36,16 +36,22 @@ export const APP_CONFIG = {
   contact: {
     phone: WHATSAPP_DISPLAY,
     whatsapp: WHATSAPP_DISPLAY,
-    email: 'contacto@pharma-wasi.bo',
-    address: 'Av. Villazón Km 7 1/2, frente al Surtidor Q.K., Cochabamba, Bolivia',
+    email: 'pharma.wasi.oficial@gmail.com',
+    address:
+      'Av. Villazón Km 7 1/2, frente al Surtidor Q.K., esq. Calle Asunción, Cochabamba, Bolivia',
     city: 'Cochabamba',
     country: 'Bolivia',
     hours: STORE_HOURS,
   },
   social: {
-    facebook: 'https://facebook.com',
-    instagram: 'https://instagram.com',
-    tiktok: 'https://tiktok.com',
+    facebook: {
+      label: 'Pharma-Wasi',
+      url: 'https://www.facebook.com/Pharma-Wasi',
+    },
+    tiktok: {
+      label: 'Pharma-wasi',
+      url: 'https://www.tiktok.com/@Pharma-wasi',
+    },
   },
 } as const
 
