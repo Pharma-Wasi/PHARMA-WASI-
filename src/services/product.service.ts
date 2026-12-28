@@ -16,7 +16,7 @@ export async function getAllProducts(): Promise<Product[]> {
       throw new Error('Error al conectar con la API');
     }
 
-    return await.json();
+    return await response.json();
   } catch (error) {
     console.error('Error al cargar productos:', error);
     return [];
