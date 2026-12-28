@@ -1,0 +1,93 @@
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ProductCatalog } from '@/components/catalog/ProductCatalog'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { getAllProducts, getCategories } from '@/services/product.service'
+import { PRODUCT_CATEGORY_IDS } from '@/types'
+import type {
+  PrescriptionFilter,
+  ProductCategoryId,
+  ProductFilterState,
+  ProductSortOption,
+} from '@/types'
+import './CatalogPage.css'
+
+function parseCategoryParam(raw: string | null): ProductCategoryId | 'all' {
+  if (!raw) return 'all'
+  return PRODUCT_CATEGORY_IDS.includes(raw as ProductCategoryId)
+    ? (raw as ProductCategoryId)
+    : 'all'
+}
+
+export default function CatalogPage() {
+  useDocumentMeta({
+    title: 'Catálogo farmacéutico',
+    description:
+      'Explora el catálogo completo de Pharma-Wasi: analgésicos, vitaminas, cuidado respiratorio, dermocosmética, pediatría y botiquín del hogar.',
+  })
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [prescription, setPrescription] = useState<PrescriptionFilter>('all')
+  const [sort, setSort] = useState<ProductSortOption>('featured')
+
+  const products = useMemo(() => getAllProducts(), [])
+  const categories = useMemo(() => getCategories(), [])
+
+  const filters: ProductFilterState = useMemo(
+    () => ({
+      query: searchParams.get('q') ?? '',
+      category: parseCategoryParam(searchParams.get('categoria')),
+      prescription,
+      sort,
+    }),
+    [searchParams, prescription, sort],
+  )
+
+  function handleFiltersChange(next: ProductFilterState) {
+    setPrescription(next.prescription)
+    setSort(next.sort)
+
+    const updated = new URLSearchParams()
+    const trimmedQuery = next.query.trim()
+    if (trimmedQuery) {
+      updated.set('q', next.query)
+    }
+    if (next.category !== 'all') {
+      updated.set('categoria', next.category)
+    }
+    setSearchParams(updated, { replace: true })
+  }
+
+  function handleResetFilters() {
+    setPrescription('all')
+    setSort('featured')
+    setSearchParams({}, { replace: true })
+  }
+
+  return (
+    <div className="catalog-page">
+      <header className="catalog-page__header">
+        <div className="container">
+          <span className="section-eyebrow">Catálogo Pharma-Wasi</span>
+          <h1 className="catalog-page__title">
+            Medicamentos y cuidado para cada necesidad
+          </h1>
+          <p className="catalog-page__subtitle">
+            Filtra por categoría, condición de venta o principio activo para
+            encontrar exactamente lo que requiere tu hogar.
+          </p>
+        </div>
+      </header>
+
+      <section className="container catalog-page__content">
+        <ProductCatalog
+          products={products}
+          categories={categories}
+          filters={filters}
+          onFiltersChange={handleFiltersChange}
+          onResetFilters={handleResetFilters}
+        />
+      </section>
+    </div>
+  )
+}

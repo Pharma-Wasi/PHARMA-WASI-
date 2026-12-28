@@ -1,0 +1,191 @@
+import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useProductCatalog } from '@/hooks/useProductCatalog'
+import type {
+  CategoryInfo,
+  PrescriptionFilter,
+  Product,
+  ProductCategoryId,
+  ProductFilterState,
+  ProductSortOption,
+} from '@/types'
+import { CategoryBar } from './CategoryBar'
+import { ProductCard } from './ProductCard'
+import './ProductCatalog.css'
+
+interface ProductCatalogProps {
+  products: Product[]
+  categories: CategoryInfo[]
+  filters: ProductFilterState
+  onFiltersChange: (next: ProductFilterState) => void
+  onResetFilters: () => void
+}
+
+const PRESCRIPTION_OPTIONS: ReadonlyArray<{
+  value: PrescriptionFilter
+  label: string
+}> = [
+  { value: 'all', label: 'Todos' },
+  { value: 'otc', label: 'Venta libre' },
+  { value: 'rx', label: 'Con receta' },
+]
+
+export function ProductCatalog({
+  products,
+  categories,
+  filters,
+  onFiltersChange,
+  onResetFilters,
+}: ProductCatalogProps) {
+  const { filteredProducts, categoryCounts, hasActiveFilters } = useProductCatalog(
+    products,
+    filters,
+  )
+
+  function updateField<K extends keyof ProductFilterState>(
+    key: K,
+    value: ProductFilterState[K],
+  ) {
+    onFiltersChange({ ...filters, [key]: value })
+  }
+
+  return (
+    <div className="catalog">
+      <div className="catalog__controls">
+        <div className="catalog__top-row">
+          <div className="catalog__search">
+            <Search
+              className="catalog__search-icon"
+              size={17}
+              aria-hidden="true"
+            />
+            <input
+              id="catalog-search-input"
+              type="search"
+              className="field-input catalog__search-input"
+              placeholder="Buscar medicamento o activo…"
+              value={filters.query}
+              onChange={(event) => updateField('query', event.target.value)}
+              aria-label="Buscar en el catálogo de Pharma-Wasi"
+            />
+            {filters.query && (
+              <button
+                type="button"
+                id="catalog-clear-search"
+                className="catalog__search-clear"
+                onClick={() => updateField('query', '')}
+                aria-label="Limpiar texto de búsqueda"
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="catalog__sort-wrap">
+            <label htmlFor="catalog-sort-select" className="sr-only">
+              Ordenar productos
+            </label>
+            <SlidersHorizontal
+              className="catalog__sort-icon"
+              size={16}
+              aria-hidden="true"
+            />
+            <select
+              id="catalog-sort-select"
+              className="field-select catalog__sort-select"
+              value={filters.sort}
+              onChange={(event) =>
+                updateField('sort', event.target.value as ProductSortOption)
+              }
+            >
+              <option value="featured">Destacados</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="rating">Mejor calificados</option>
+              <option value="name-asc">Nombre: A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <CategoryBar
+          categories={categories}
+          selectedCategory={filters.category}
+          counts={categoryCounts}
+          onSelect={(category: ProductCategoryId | 'all') =>
+            updateField('category', category)
+          }
+        />
+
+        <div className="catalog__sub-row">
+          <div
+            className="catalog__rx-group"
+            role="group"
+            aria-label="Filtrar por condición de venta"
+          >
+            {PRESCRIPTION_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                id={`rx-filter-${option.value}`}
+                className={`catalog__rx-btn ${
+                  filters.prescription === option.value
+                    ? 'catalog__rx-btn--active'
+                    : ''
+                }`}
+                aria-pressed={filters.prescription === option.value}
+                onClick={() => updateField('prescription', option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="catalog__summary-bar">
+            <p className="catalog__count" aria-live="polite">
+              <strong>{filteredProducts.length}</strong>{' '}
+              {filteredProducts.length === 1
+                ? 'producto encontrado'
+                : 'productos encontrados'}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                id="catalog-reset-filters-btn"
+                className="btn btn-ghost btn-sm"
+                onClick={onResetFilters}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {filteredProducts.length > 0 ? (
+        <div className="catalog__grid">
+          {filteredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      ) : (
+        <div className="catalog__empty" role="status">
+          <h2 className="catalog__empty-title">
+            No encontramos productos con esos filtros
+          </h2>
+          <p className="catalog__empty-text">
+            Prueba con otro término, como «paracetamol», «vitamina» o «receta»,
+            o restablece los filtros para ver todo el catálogo disponible.
+          </p>
+          <button
+            type="button"
+            id="catalog-empty-reset-btn"
+            className="btn btn-primary"
+            onClick={onResetFilters}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

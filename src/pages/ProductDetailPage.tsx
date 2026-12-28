@@ -1,0 +1,313 @@
+import { useMemo, useState } from 'react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Star,
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { ProductCard } from '@/components/catalog/ProductCard'
+import { useCart } from '@/hooks/useCart'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import {
+  getCategoryById,
+  getProductBySlug,
+  getRelatedProducts,
+} from '@/services/product.service'
+import { formatCurrency, getDiscountPercentage } from '@/utils/format'
+import './ProductDetailPage.css'
+
+export default function ProductDetailPage() {
+  const { slug = '' } = useParams()
+  const product = useMemo(() => getProductBySlug(slug), [slug])
+  const category = useMemo(
+    () => (product ? getCategoryById(product.category) : undefined),
+    [product],
+  )
+  const relatedProducts = useMemo(
+    () => (product ? getRelatedProducts(product, 4) : []),
+    [product],
+  )
+
+  const { addItem, openDrawer, getItemQuantity } = useCart()
+  const [selectedQty, setSelectedQty] = useState(1)
+  const [justAdded, setJustAdded] = useState(false)
+
+  useDocumentMeta({
+    title: product ? product.name : 'Producto no encontrado',
+    description: product?.shortDescription,
+  })
+
+  if (!product) {
+    return (
+      <section className="container detail-not-found">
+        <h1 className="detail-not-found__title">Producto no encontrado</h1>
+        <p className="detail-not-found__text">
+          Es posible que el enlace haya cambiado o que el producto ya no esté
+          disponible en nuestro catálogo de prueba.
+        </p>
+        <Link to="/catalogo" className="btn btn-primary">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Volver al catálogo
+        </Link>
+      </section>
+    )
+  }
+
+  const quantityInCart = getItemQuantity(product.id)
+  const remainingStock = Math.max(0, product.stock - quantityInCart)
+  const discountPercent = getDiscountPercentage(
+    product.price,
+    product.originalPrice,
+  )
+
+  function handleAddToCart() {
+    if (!product || remainingStock <= 0) return
+    const qtyToAdd = Math.min(selectedQty, remainingStock)
+    addItem(product, qtyToAdd)
+    setSelectedQty(1)
+    setJustAdded(true)
+    openDrawer()
+    window.setTimeout(() => setJustAdded(false), 2200)
+  }
+
+  return (
+    <div className="detail-page">
+      <div className="container">
+        <nav className="breadcrumb" aria-label="Ruta de navegación">
+          <Link to="/" className="breadcrumb__link">
+            Inicio
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/catalogo" className="breadcrumb__link">
+            Catálogo
+          </Link>
+          {category && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                to={`/catalogo?categoria=${category.id}`}
+                className="breadcrumb__link"
+              >
+                {category.shortName}
+              </Link>
+            </>
+          )}
+          <span aria-hidden="true">/</span>
+          <span className="breadcrumb__current" aria-current="page">
+            {product.name}
+          </span>
+        </nav>
+
+        <div className="detail-grid">
+          <div className="detail-media">
+            <img
+              src={product.image}
+              alt={product.name}
+              className="detail-media__image"
+              width={800}
+              height={600}
+            />
+          </div>
+
+          <div className="detail-info">
+            <div className="detail-info__badges">
+              <span
+                className={`badge ${
+                  product.requiresPrescription ? 'badge-rx' : 'badge-otc'
+                }`}
+              >
+                {product.requiresPrescription ? (
+                  <>
+                    <FileText size={12} aria-hidden="true" />
+                    Con receta médica
+                  </>
+                ) : (
+                  'Venta libre'
+                )}
+              </span>
+              {category && (
+                <span className="badge badge-neutral">{category.shortName}</span>
+              )}
+              {discountPercent !== null && (
+                <span className="badge badge-discount">-{discountPercent}%</span>
+              )}
+            </div>
+
+            <h1 className="detail-info__title">{product.name}</h1>
+            <p className="detail-info__subtitle">{product.shortDescription}</p>
+
+            <div className="detail-info__meta-row">
+              <span className="detail-info__rating">
+                <Star size={15} fill="currentColor" aria-hidden="true" />
+                <strong>{product.rating.toFixed(1)}</strong>
+                <span>({product.reviewCount} valoraciones)</span>
+              </span>
+              <span className="detail-info__divider" aria-hidden="true">
+                ·
+              </span>
+              <span className="detail-info__lab">{product.laboratory}</span>
+            </div>
+
+            <div className="detail-price-box">
+              <div className="detail-price-box__amounts">
+                <span className="detail-price-box__price">
+                  {formatCurrency(product.price)}
+                </span>
+                {product.originalPrice && (
+                  <span className="detail-price-box__original">
+                    {formatCurrency(product.originalPrice)}
+                  </span>
+                )}
+              </div>
+              <span
+                className={`detail-price-box__stock ${
+                  product.stock <= 10 ? 'detail-price-box__stock--low' : ''
+                }`}
+              >
+                {product.stock > 0
+                  ? `${product.stock} unidades en stock`
+                  : 'Sin stock temporalmente'}
+              </span>
+            </div>
+
+            {product.requiresPrescription && (
+              <div className="detail-rx-alert" role="note">
+                <AlertCircle size={18} aria-hidden="true" />
+                <p>
+                  <strong>Producto sujeto a prescripción:</strong> Puedes
+                  reservarlo en tu carrito; nuestro farmacéutico verificará la
+                  receta médica vigente antes de coordinar la entrega.
+                </p>
+              </div>
+            )}
+
+            <div className="detail-purchase">
+              <div className="detail-qty">
+                <button
+                  type="button"
+                  id="detail-qty-dec"
+                  className="detail-qty__btn"
+                  disabled={selectedQty <= 1}
+                  onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
+                  aria-label="Reducir cantidad"
+                >
+                  <Minus size={16} aria-hidden="true" />
+                </button>
+                <span className="detail-qty__value" aria-live="polite">
+                  {selectedQty}
+                </span>
+                <button
+                  type="button"
+                  id="detail-qty-inc"
+                  className="detail-qty__btn"
+                  disabled={selectedQty >= Math.max(1, remainingStock)}
+                  onClick={() =>
+                    setSelectedQty((q) =>
+                      Math.min(Math.max(1, remainingStock), q + 1),
+                    )
+                  }
+                  aria-label="Aumentar cantidad"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                id="detail-add-to-cart-btn"
+                className="btn btn-primary btn-lg detail-purchase__cta"
+                disabled={remainingStock <= 0}
+                onClick={handleAddToCart}
+              >
+                {justAdded ? (
+                  <>
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                    Agregado al carrito
+                  </>
+                ) : remainingStock <= 0 ? (
+                  'Stock máximo en carrito'
+                ) : (
+                  <>
+                    <ShoppingBag size={18} aria-hidden="true" />
+                    Agregar al carrito
+                  </>
+                )}
+              </button>
+            </div>
+
+            {quantityInCart > 0 && (
+              <p className="detail-in-cart-hint">
+                Ya tienes <strong>{quantityInCart}</strong>{' '}
+                {quantityInCart === 1 ? 'unidad' : 'unidades'} en tu carrito.
+              </p>
+            )}
+
+            <dl className="detail-specs">
+              <div className="detail-specs__item">
+                <dt>Principio activo</dt>
+                <dd>{product.activeIngredient}</dd>
+              </div>
+              <div className="detail-specs__item">
+                <dt>Laboratorio</dt>
+                <dd>{product.laboratory}</dd>
+              </div>
+              <div className="detail-specs__item">
+                <dt>Presentación</dt>
+                <dd>{product.presentation}</dd>
+              </div>
+              <div className="detail-specs__item">
+                <dt>Condición de venta</dt>
+                <dd>
+                  {product.requiresPrescription
+                    ? 'Bajo receta médica'
+                    : 'Venta libre'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <div className="detail-clinical">
+          <article className="clinical-card">
+            <h2 className="clinical-card__title">Descripción</h2>
+            <p className="clinical-card__text">{product.description}</p>
+          </article>
+          <article className="clinical-card">
+            <h2 className="clinical-card__title">Modo de uso referencial</h2>
+            <p className="clinical-card__text">{product.usageIndications}</p>
+          </article>
+          <article className="clinical-card">
+            <h2 className="clinical-card__title">Precauciones</h2>
+            <p className="clinical-card__text">{product.precautions}</p>
+          </article>
+        </div>
+
+        {relatedProducts.length > 0 && (
+          <section
+            className="detail-related"
+            aria-labelledby="related-heading"
+          >
+            <div className="section-header">
+              <h2 id="related-heading" className="section-title">
+                También puede interesarte
+              </h2>
+              <Link to="/catalogo" className="btn btn-secondary btn-sm">
+                Ver catálogo
+              </Link>
+            </div>
+            <div className="detail-related__grid">
+              {relatedProducts.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}

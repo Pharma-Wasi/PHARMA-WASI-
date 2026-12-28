@@ -1,0 +1,26 @@
+.catalog-page__header {
+  padding-block: clamp(2.25rem, 4vw, 3.25rem);
+  background-color: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog-page__title {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+  max-width: 22ch;
+}
+
+.catalog-page__subtitle {
+  margin-top: var(--space-3);
+  max-width: 58ch;
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+}
+
+.catalog-page__content {
+  padding-block: var(--space-8) var(--space-16);
+}

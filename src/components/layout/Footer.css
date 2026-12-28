@@ -1,0 +1,109 @@
+.footer {
+  margin-top: auto;
+  background-color: var(--color-footer-bg);
+  color: var(--color-text-inverse);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-10);
+  padding-block: var(--space-16) var(--space-12);
+}
+
+.footer__brand-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 34ch;
+}
+
+.footer__description {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-text-inverse-muted);
+}
+
+.footer__heading {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-text-inverse);
+}
+
+.footer__list,
+.footer__contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.footer__link {
+  font-size: var(--text-sm);
+  color: var(--color-text-inverse-muted);
+  transition: color var(--transition-fast);
+}
+
+.footer__link:hover {
+  color: #ffffff;
+}
+
+.footer__contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-inverse-muted);
+  line-height: 1.45;
+}
+
+.footer__contact-item svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: hsl(18, 72%, 68%);
+}
+
+.footer__bottom {
+  border-top: 1px solid hsla(162, 20%, 60%, 0.18);
+  background-color: hsla(172, 36%, 10%, 0.45);
+}
+
+.footer__bottom-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+}
+
+.footer__notice {
+  max-width: 78ch;
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  color: var(--color-text-inverse-muted);
+}
+
+.footer__copyright {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-inverse);
+}
+
+@media (min-width: 960px) {
+  .footer__grid {
+    grid-template-columns: 1.45fr 0.75fr 0.95fr 1.15fr;
+  }
+
+  .footer__bottom-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer__copyright {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

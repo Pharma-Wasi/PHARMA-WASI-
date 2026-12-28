@@ -1,0 +1,56 @@
+export const PRODUCT_CATEGORY_IDS = [
+  'analgesicos',
+  'vitaminas',
+  'respiratorio',
+  'dermocosmetica',
+  'pediatrico',
+  'botiquin',
+] as const
+
+export type ProductCategoryId = (typeof PRODUCT_CATEGORY_IDS)[number]
+
+export interface CategoryInfo {
+  id: ProductCategoryId
+  name: string
+  shortName: string
+  description: string
+  image: string
+}
+
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  activeIngredient: string
+  category: ProductCategoryId
+  laboratory: string
+  presentation: string
+  price: number
+  originalPrice?: number
+  stock: number
+  requiresPrescription: boolean
+  featured: boolean
+  rating: number
+  reviewCount: number
+  shortDescription: string
+  description: string
+  usageIndications: string
+  precautions: string
+  image: string
+}
+
+export type PrescriptionFilter = 'all' | 'otc' | 'rx'
+
+export type ProductSortOption =
+  | 'featured'
+  | 'price-asc'
+  | 'price-desc'
+  | 'rating'
+  | 'name-asc'
+
+export interface ProductFilterState {
+  query: string
+  category: ProductCategoryId | 'all'
+  prescription: PrescriptionFilter
+  sort: ProductSortOption
+}
