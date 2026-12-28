@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '@/config/app.config'
-import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '@/data'
+import { CATEGORIES, PRODUCTS } from '@/data'
 import type { CategoryInfo, Product, ProductCategoryId } from '@/types'
 
 /**
@@ -10,31 +10,31 @@ import type { CategoryInfo, Product, ProductCategoryId } from '@/types'
 export const isRemoteApiConfigured = Boolean(APP_CONFIG.apiBaseUrl)
 
 export function getAllProducts(): Product[] {
-  return [...MOCK_PRODUCTS]
+  return [...PRODUCTS]
 }
 
 export function getFeaturedProducts(limit = 4): Product[] {
-  return MOCK_PRODUCTS.filter((product) => product.featured).slice(0, limit)
+  return PRODUCTS.filter((product) => product.featured).slice(0, limit)
 }
 
 export function getProductBySlug(slug: string): Product | undefined {
-  return MOCK_PRODUCTS.find((product) => product.slug === slug)
+  return PRODUCTS.find((product) => product.slug === slug)
 }
 
 export function getRelatedProducts(product: Product, limit = 4): Product[] {
-  const sameCategory = MOCK_PRODUCTS.filter(
+  const sameCategory = PRODUCTS.filter(
     (item) => item.category === product.category && item.id !== product.id,
   )
-  const others = MOCK_PRODUCTS.filter(
+  const others = PRODUCTS.filter(
     (item) => item.category !== product.category && item.id !== product.id,
   )
   return [...sameCategory, ...others].slice(0, limit)
 }
 
 export function getCategories(): CategoryInfo[] {
-  return [...MOCK_CATEGORIES]
+  return [...CATEGORIES]
 }
 
 export function getCategoryById(id: ProductCategoryId): CategoryInfo | undefined {
-  return MOCK_CATEGORIES.find((category) => category.id === id)
+  return CATEGORIES.find((category) => category.id === id)
 }

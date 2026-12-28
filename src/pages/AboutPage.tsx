@@ -4,33 +4,34 @@ import {
   HeartHandshake,
   Mail,
   MapPin,
-  Phone,
+  MessageCircle,
   ShieldCheck,
   ThermometerSnowflake,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { APP_CONFIG } from '@/config/app.config'
+import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './AboutPage.css'
 
 const STANDARDS = [
   {
     icon: ShieldCheck,
-    title: 'Dispensación verificada',
+    title: 'Productos originales garantizados',
     description:
-      'Clasificamos claramente productos de venta libre y medicamentos sujetos a receta para priorizar un uso seguro en cada hogar.',
+      'Trabajamos con laboratorios autorizados en Bolivia y diferenciamos con claridad productos de venta libre y sujetos a receta médica.',
   },
   {
     icon: ThermometerSnowflake,
-    title: 'Cadena de conservación',
+    title: 'Almacenamiento controlado',
     description:
-      'Resguardamos la integridad química de cada lote siguiendo prácticas de almacenamiento farmacéutico controlado y fechas visibles.',
+      'Cuidamos la temperatura, conservación y trazabilidad de cada lote desde nuestra sucursal en Cochabamba hasta tu hogar.',
   },
   {
     icon: HeartHandshake,
-    title: 'Vocación de servicio',
+    title: 'Vocación de hogar',
     description:
-      '«Wasi» significa hogar en quechua: nacemos para acompañarte con calidez humana, información clara y respuestas oportunas.',
+      '«Wasi» significa hogar en quechua: brindamos atención farmacéutica cercana, rápida y confiable para toda la familia.',
   },
 ] as const
 
@@ -38,8 +39,10 @@ export default function AboutPage() {
   useDocumentMeta({
     title: 'Nosotros',
     description:
-      'Conoce la historia, valores y estándares farmacéuticos de Pharma-Wasi. La salud de tu hogar es nuestra prioridad.',
+      'Conoce la historia, valores y ubicación de Farmacia Pharma-Wasi en Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad.',
   })
+
+  const whatsappUrl = buildGeneralInquiryUrl()
 
   return (
     <div className="about-page">
@@ -49,11 +52,10 @@ export default function AboutPage() {
             <span className="section-eyebrow">Sobre {APP_CONFIG.name}</span>
             <h1 className="about-hero__title">{APP_CONFIG.slogan}</h1>
             <p className="about-hero__text">
-              En <strong>{APP_CONFIG.name}</strong> combinamos rigor
-              farmacéutico con la cercanía del cuidado familiar. Diseñamos esta
-              experiencia digital para que acceder a información clara,
-              productos confiables y orientación oportuna sea simple y
-              tranquilo desde tu casa.
+              En <strong>{APP_CONFIG.name}</strong> unimos atención farmacéutica
+              profesional con la cercanía del cuidado familiar en Cochabamba.
+              Puedes cotizar tus recetas médicas, consultar con nuestros
+              farmacéuticos y recibir tu pedido directo en casa.
             </p>
             <div className="about-hero__actions">
               <Link to="/catalogo" className="btn btn-primary btn-lg">
@@ -65,8 +67,8 @@ export default function AboutPage() {
 
           <figure className="about-hero__figure">
             <img
-              src="/images/hero-pharmacy.jpg"
-              alt="Espacio cálido y ordenado de Pharma-Wasi"
+              src="/images/hero-pharmacist.jpg"
+              alt="Equipo farmacéutico de Pharma-Wasi preparando un pedido"
               className="about-hero__image"
               width={1200}
               height={900}
@@ -106,13 +108,13 @@ export default function AboutPage() {
       >
         <div className="container about-contact">
           <div>
-            <span className="section-eyebrow">Canales de atención</span>
+            <span className="section-eyebrow">Visítanos o escríbenos</span>
             <h2 id="contact-heading" className="section-title">
-              Estamos para orientarte
+              Estamos en Cochabamba para orientarte
             </h2>
             <p className="section-subtitle">
-              Comunícate con nuestro equipo para consultas sobre disponibilidad,
-              horarios de entrega o verificación de recetas médicas.
+              Atendemos consultas sobre disponibilidad, precios en Bolivianos
+              (Bs.) y validación de recetas médicas.
             </p>
           </div>
 
@@ -120,16 +122,18 @@ export default function AboutPage() {
             <li className="about-contact__card">
               <MapPin size={20} aria-hidden="true" />
               <div>
-                <strong>Sucursal central</strong>
+                <strong>Sucursal Pharma-Wasi</strong>
                 <p>{APP_CONFIG.contact.address}</p>
               </div>
             </li>
             <li className="about-contact__card">
-              <Phone size={20} aria-hidden="true" />
+              <MessageCircle size={20} aria-hidden="true" />
               <div>
-                <strong>Teléfono y WhatsApp</strong>
+                <strong>WhatsApp directo</strong>
                 <p>
-                  {APP_CONFIG.contact.phone} · {APP_CONFIG.contact.whatsapp}
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    {APP_CONFIG.whatsappDisplay}
+                  </a>
                 </p>
               </div>
             </li>
@@ -148,7 +152,7 @@ export default function AboutPage() {
               <Clock size={20} aria-hidden="true" />
               <div>
                 <strong>Horario de atención</strong>
-                <p>{APP_CONFIG.contact.hours}</p>
+                <p>{STORE_HOURS}</p>
               </div>
             </li>
           </ul>

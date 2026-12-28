@@ -23,7 +23,7 @@ export default function CatalogPage() {
   useDocumentMeta({
     title: 'Catálogo farmacéutico',
     description:
-      'Explora el catálogo completo de Pharma-Wasi: analgésicos, vitaminas, cuidado respiratorio, dermocosmética, pediatría y botiquín del hogar.',
+      'Explora el catálogo completo de Pharma-Wasi en Cochabamba: medicamentos, vitaminas, cuidado personal, mamá y bebé, nutrición y primeros auxilios.',
   })
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -39,6 +39,7 @@ export default function CatalogPage() {
       category: parseCategoryParam(searchParams.get('categoria')),
       prescription,
       sort,
+      onlyOffers: searchParams.get('filtro') === 'ofertas',
     }),
     [searchParams, prescription, sort],
   )
@@ -48,12 +49,14 @@ export default function CatalogPage() {
     setSort(next.sort)
 
     const updated = new URLSearchParams()
-    const trimmedQuery = next.query.trim()
-    if (trimmedQuery) {
+    if (next.query.trim()) {
       updated.set('q', next.query)
     }
     if (next.category !== 'all') {
       updated.set('categoria', next.category)
+    }
+    if (next.onlyOffers) {
+      updated.set('filtro', 'ofertas')
     }
     setSearchParams(updated, { replace: true })
   }
@@ -70,11 +73,13 @@ export default function CatalogPage() {
         <div className="container">
           <span className="section-eyebrow">Catálogo Pharma-Wasi</span>
           <h1 className="catalog-page__title">
-            Medicamentos y cuidado para cada necesidad
+            {filters.onlyOffers
+              ? 'Ofertas del Mes'
+              : 'Medicamentos y cuidado para tu hogar'}
           </h1>
           <p className="catalog-page__subtitle">
-            Filtra por categoría, condición de venta o principio activo para
-            encontrar exactamente lo que requiere tu hogar.
+            Filtra por categoría, ofertas, condición de venta o principio activo
+            con precios actualizados en Bolivianos (Bs.).
           </p>
         </div>
       </header>

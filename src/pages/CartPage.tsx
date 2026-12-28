@@ -4,7 +4,8 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  ShoppingBag,
+  MessageCircle,
+  ShoppingCart,
   Trash2,
   Truck,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ import { CartItemRow } from '@/components/cart/CartItemRow'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { formatCurrency } from '@/utils/format'
+import { buildCartOrderMessage, buildWhatsAppUrl } from '@/utils/whatsapp'
 import './CartPage.css'
 
 interface OrderConfirmation {
@@ -31,7 +33,8 @@ function generateReference(): string {
 export default function CartPage() {
   useDocumentMeta({
     title: 'Mi carrito',
-    description: 'Revisa los productos de tu carrito y confirma tu reserva de demostración en Pharma-Wasi.',
+    description:
+      'Revisa los productos de tu carrito y envía tu pedido por WhatsApp a Farmacia Pharma-Wasi en Cochabamba.',
   })
 
   const { items, summary, updateQuantity, removeItem, clearCart } = useCart()
@@ -40,6 +43,10 @@ export default function CartPage() {
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null)
+
+  const whatsappOrderUrl = buildWhatsAppUrl(
+    buildCartOrderMessage(items, summary),
+  )
 
   function handleCheckoutSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -62,7 +69,7 @@ export default function CartPage() {
           <span className="cart-confirmation__icon" aria-hidden="true">
             <CheckCircle2 size={34} />
           </span>
-          <span className="badge badge-neutral">Simulación de demostración</span>
+          <span className="badge badge-neutral">Solicitud registrada</span>
           <h1 className="cart-confirmation__title">
             Reserva registrada con éxito
           </h1>
@@ -73,16 +80,15 @@ export default function CartPage() {
           <p className="cart-confirmation__text">
             Gracias, <strong>{confirmation.customerName}</strong>. Registramos tu
             solicitud por <strong>{formatCurrency(confirmation.total)}</strong>{' '}
-            para entrega en <strong>{confirmation.address}</strong>. Este flujo
-            opera en modo demostración sin cobros reales ni envío físico.
+            para entrega en <strong>{confirmation.address}</strong> (Cochabamba).
+            Este formulario opera en modo demostración sin cobros en línea.
           </p>
           {confirmation.hasPrescriptionItems && (
             <div className="cart-page__rx-notice" role="note">
               <AlertCircle size={18} aria-hidden="true" />
               <p>
-                En una operación real, nuestro equipo farmacéutico se pondría en
-                contacto para validar la receta médica vigente de los productos
-                sujetos a prescripción.
+                Nuestro equipo farmacéutico verificará la receta médica vigente
+                antes de coordinar la entrega.
               </p>
             </div>
           )}
@@ -107,8 +113,8 @@ export default function CartPage() {
           <span className="section-eyebrow">Resumen de pedido</span>
           <h1 className="cart-page-header__title">Tu carrito</h1>
           <p className="cart-page-header__subtitle">
-            Revisa cantidades, disponibilidad y datos de entrega antes de
-            confirmar tu reserva de prueba.
+            Envía tu pedido directamente por WhatsApp o registra tus datos de
+            entrega en Cochabamba.
           </p>
         </div>
       </header>
@@ -117,12 +123,12 @@ export default function CartPage() {
         {items.length === 0 ? (
           <div className="cart-empty">
             <span className="cart-empty__icon" aria-hidden="true">
-              <ShoppingBag size={30} />
+              <ShoppingCart size={30} />
             </span>
             <h2 className="cart-empty__title">Aún no tienes productos</h2>
             <p className="cart-empty__text">
-              Explora medicamentos de venta libre, vitaminas, dermocosmética y
-              artículos de botiquín para completar el pedido de tu hogar.
+              Explora medicamentos, vitaminas, cuidado personal, mamá y bebé y
+              primeros auxilios para armar tu pedido.
             </p>
             <Link to="/catalogo" className="btn btn-primary btn-lg">
               Explorar catálogo
@@ -158,11 +164,12 @@ export default function CartPage() {
                       <strong>
                         {formatCurrency(summary.freeShippingRemaining)}
                       </strong>{' '}
-                      más para obtener envío gratuito.
+                      más para obtener envío gratuito en Cochabamba.
                     </>
                   ) : (
                     <strong>
-                      ¡Listo! Tu pedido califica para envío gratuito.
+                      ¡Listo! Tu pedido califica para envío gratuito en
+                      Cochabamba.
                     </strong>
                   )}
                 </p>
@@ -187,7 +194,7 @@ export default function CartPage() {
                   <p>
                     Tu carrito incluye medicamentos que{' '}
                     <strong>requieren receta médica</strong>. La entrega final
-                    siempre queda sujeta a validación farmacéutica.
+                    queda sujeta a validación farmacéutica por WhatsApp.
                   </p>
                 </div>
               )}
@@ -205,7 +212,7 @@ export default function CartPage() {
               </ul>
             </div>
 
-            <aside className="cart-summary-card" aria-label="Resumen y reserva">
+            <aside className="cart-summary-card" aria-label="Resumen y pedido">
               <h2 className="cart-summary-card__title">Resumen del pedido</h2>
               <dl className="cart-summary-card__totals">
                 <div className="cart-summary-card__row">
@@ -226,12 +233,24 @@ export default function CartPage() {
                 </div>
               </dl>
 
+              <a
+                href={whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                id="cart-page-whatsapp-btn"
+                className="btn btn-whatsapp btn-lg btn-block"
+                style={{ marginBottom: '1.25rem' }}
+              >
+                <MessageCircle size={18} aria-hidden="true" />
+                Enviar pedido por WhatsApp
+              </a>
+
               <form
                 className="cart-checkout-form"
                 onSubmit={handleCheckoutSubmit}
               >
                 <p className="cart-checkout-form__heading">
-                  Datos de entrega (reserva de demostración)
+                  O registra tu reserva rápida (demo local)
                 </p>
 
                 <div>
@@ -242,7 +261,7 @@ export default function CartPage() {
                     id="checkout-name"
                     type="text"
                     className="field-input"
-                    placeholder="Ej. María Fernanda Quispe"
+                    placeholder="Ej. Andrea Rojas"
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
                     required
@@ -257,7 +276,7 @@ export default function CartPage() {
                     id="checkout-phone"
                     type="tel"
                     className="field-input"
-                    placeholder="Ej. +591 712 34 567"
+                    placeholder="Ej. +591 769 00 000"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     required
@@ -266,13 +285,13 @@ export default function CartPage() {
 
                 <div>
                   <label htmlFor="checkout-address" className="field-label">
-                    Dirección de entrega
+                    Dirección en Cochabamba
                   </label>
                   <input
                     id="checkout-address"
                     type="text"
                     className="field-input"
-                    placeholder="Zona, calle y número de domicilio"
+                    placeholder="Zona, avenida y número de domicilio"
                     value={address}
                     onChange={(event) => setAddress(event.target.value)}
                     required
@@ -287,7 +306,7 @@ export default function CartPage() {
                     id="checkout-notes"
                     className="field-textarea"
                     rows={2}
-                    placeholder="Indicaciones para el reparto o consulta farmacéutica"
+                    placeholder="Referencias para el reparto o consulta farmacéutica"
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                   />
@@ -296,14 +315,11 @@ export default function CartPage() {
                 <button
                   type="submit"
                   id="cart-submit-demo-btn"
-                  className="btn btn-primary btn-lg btn-block"
+                  className="btn btn-primary btn-block"
                 >
                   Confirmar reserva demo
-                  <ArrowRight size={17} aria-hidden="true" />
+                  <ArrowRight size={16} aria-hidden="true" />
                 </button>
-                <p className="cart-checkout-form__disclaimer">
-                  Simulación local sin pagos en línea ni envío real.
-                </p>
               </form>
             </aside>
           </div>

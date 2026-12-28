@@ -1,30 +1,66 @@
-import { Clock, Mail, MapPin, Phone } from 'lucide-react'
+import { Clock, Globe, Mail, MapPin, MessageCircle, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
-import { APP_CONFIG } from '@/config/app.config'
+import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
+import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { getCategories } from '@/services/product.service'
+import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
   const categories = getCategories()
+  const { openModal } = usePrescriptionModal()
+  const whatsappUrl = buildGeneralInquiryUrl()
 
   return (
     <footer className="footer">
       <div className="container footer__grid">
         <div className="footer__brand-col">
           <Link to="/" aria-label="Pharma-Wasi — Volver al inicio">
-            <BrandLogo inverted showSlogan />
+            <BrandLogo size="md" showSlogan />
           </Link>
           <p className="footer__description">
-            Acercamos medicamentos confiables, suplementos y productos de cuidado
-            familiar hasta la puerta de tu casa con respaldo farmacéutico cercano.
+            Tu farmacia de confianza en Cochabamba. Preparamos tus pedidos y
+            cotizamos recetas médicas con asesoramiento profesional por WhatsApp.
           </p>
+          <div className="footer__socials" aria-label="Redes sociales de Pharma-Wasi">
+            <a
+              href={APP_CONFIG.social.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer__social-link"
+              aria-label="Facebook de Pharma-Wasi"
+            >
+              <Globe size={16} aria-hidden="true" />
+              <span>Facebook</span>
+            </a>
+            <a
+              href={APP_CONFIG.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer__social-link"
+              aria-label="Instagram de Pharma-Wasi"
+            >
+              <Share2 size={16} aria-hidden="true" />
+              <span>Instagram</span>
+            </a>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer__social-link footer__social-link--wa"
+              aria-label="WhatsApp de Pharma-Wasi"
+            >
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>WhatsApp</span>
+            </a>
+          </div>
         </div>
 
         <div className="footer__col">
-          <h2 className="footer__heading">Explorar</h2>
+          <h2 className="footer__heading">Enlaces Rápidos</h2>
           <ul className="footer__list">
             <li>
               <Link to="/" className="footer__link">
@@ -37,13 +73,22 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/nosotros" className="footer__link">
-                Sobre Pharma-Wasi
+              <Link to="/catalogo?filtro=ofertas" className="footer__link">
+                Ofertas del Mes
               </Link>
             </li>
             <li>
-              <Link to="/carrito" className="footer__link">
-                Mi carrito
+              <button
+                type="button"
+                className="footer__link"
+                onClick={openModal}
+              >
+                Subir Receta Médica
+              </button>
+            </li>
+            <li>
+              <Link to="/nosotros" className="footer__link">
+                Sobre Nosotros
               </Link>
             </li>
           </ul>
@@ -66,25 +111,35 @@ export function Footer() {
         </div>
 
         <div className="footer__col">
-          <h2 className="footer__heading">Atención y contacto</h2>
+          <h2 className="footer__heading">Ubicación y Horarios</h2>
           <ul className="footer__contact-list">
             <li className="footer__contact-item">
               <MapPin size={16} aria-hidden="true" />
               <span>{APP_CONFIG.contact.address}</span>
             </li>
             <li className="footer__contact-item">
-              <Phone size={16} aria-hidden="true" />
-              <span>{APP_CONFIG.contact.phone}</span>
+              <Clock size={16} aria-hidden="true" />
+              <span>{STORE_HOURS}</span>
             </li>
             <li className="footer__contact-item">
-              <Mail size={16} aria-hidden="true" />
-              <a href={`mailto:${APP_CONFIG.contact.email}`} className="footer__link">
-                {APP_CONFIG.contact.email}
+              <MessageCircle size={16} aria-hidden="true" />
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer__link"
+              >
+                {APP_CONFIG.whatsappDisplay}
               </a>
             </li>
             <li className="footer__contact-item">
-              <Clock size={16} aria-hidden="true" />
-              <span>{APP_CONFIG.contact.hours}</span>
+              <Mail size={16} aria-hidden="true" />
+              <a
+                href={`mailto:${APP_CONFIG.contact.email}`}
+                className="footer__link"
+              >
+                {APP_CONFIG.contact.email}
+              </a>
             </li>
           </ul>
         </div>
@@ -93,12 +148,12 @@ export function Footer() {
       <div className="footer__bottom">
         <div className="container footer__bottom-inner">
           <p className="footer__notice">
-            Información de referencia en entorno de demostración. Los medicamentos
-            sujetos a receta médica requieren prescripción vigente para su
-            dispensación. Ante cualquier duda, consulte con su médico o farmacéutico.
+            Los medicamentos sujetos a prescripción requieren receta médica
+            vigente para su dispensación. Ante cualquier duda, consulte con su
+            médico o farmacéutico.
           </p>
           <p className="footer__copyright">
-            © {CURRENT_YEAR} {APP_CONFIG.name} · {APP_CONFIG.slogan}
+            © {CURRENT_YEAR} {APP_CONFIG.name} · Cochabamba, Bolivia
           </p>
         </div>
       </div>

@@ -1,146 +1,188 @@
-import { ArrowRight, HeartHandshake, ShieldCheck, ThermometerSnowflake } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowRight, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { HeroSection } from '@/components/hero/HeroSection'
+import { CategoryShowcase } from '@/components/home/CategoryShowcase'
+import type { ShowcasePill } from '@/components/home/CategoryShowcase'
+import { QuickActions } from '@/components/home/QuickActions'
 import { APP_CONFIG } from '@/config/app.config'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
-import { getCategories, getFeaturedProducts } from '@/services/product.service'
+import { useProductCatalog } from '@/hooks/useProductCatalog'
+import { getAllProducts, getCategories } from '@/services/product.service'
+import type { ProductCategoryId, ProductFilterState } from '@/types'
 import './HomePage.css'
-
-const PILLARS = [
-  {
-    icon: ShieldCheck,
-    title: 'Dispensación responsable',
-    description:
-      'Verificamos cada receta médica antes de preparar pedidos sujetos a prescripción, cuidando la seguridad de toda tu familia.',
-  },
-  {
-    icon: ThermometerSnowflake,
-    title: 'Almacenamiento controlado',
-    description:
-      'Conservamos cada medicamento y suplemento bajo condiciones estrictas de temperatura, humedad y trazabilidad de lote.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Cercanía de hogar',
-    description:
-      'Unimos la precisión clínica con el trato cálido de una farmacia de barrio para resolver tus consultas sin complicaciones.',
-  },
-] as const
 
 export default function HomePage() {
   useDocumentMeta({
-    title: `${APP_CONFIG.name} | ${APP_CONFIG.slogan}`,
+    title: `${APP_CONFIG.name} | Tu farmacia en casa en Cochabamba`,
     description:
-      'Pharma-Wasi: medicamentos, vitaminas, dermocosmética y botiquín del hogar con entrega confiable. La salud de tu hogar es nuestra prioridad.',
+      'Farmacia Pharma-Wasi en Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad. Pide medicamentos, vitaminas, cuidado personal y cotiza tu receta médica por WhatsApp.',
   })
 
-  const categories = getCategories()
-  const featuredProducts = getFeaturedProducts(4)
+  const categories = useMemo(() => getCategories(), [])
+  const products = useMemo(() => getAllProducts(), [])
+
+  const [filters, setFilters] = useState<ProductFilterState>({
+    query: '',
+    category: 'all',
+    prescription: 'all',
+    sort: 'featured',
+    onlyOffers: false,
+  })
+
+  const { filteredProducts, hasActiveFilters } = useProductCatalog(
+    products,
+    filters,
+  )
+
+  function scrollToProducts() {
+    window.setTimeout(() => {
+      document
+        .getElementById('productos-destacados')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 40)
+  }
+
+  function handleHeroSearch(query: string) {
+    setFilters({
+      query,
+      category: 'all',
+      prescription: 'all',
+      sort: 'featured',
+      onlyOffers: false,
+    })
+    scrollToProducts()
+  }
+
+  function handleSelectPill(pill: ShowcasePill) {
+    if (pill === 'ofertas') {
+      setFilters({
+        query: '',
+        category: 'all',
+        prescription: 'all',
+        sort: 'featured',
+        onlyOffers: true,
+      })
+    } else {
+      setFilters({
+        query: '',
+        category: pill,
+        prescription: 'all',
+        sort: 'featured',
+        onlyOffers: false,
+      })
+    }
+    scrollToProducts()
+  }
+
+  function handleSelectCategory(categoryId: ProductCategoryId) {
+    setFilters((prev) => ({
+      query: '',
+      category: prev.category === categoryId && !prev.onlyOffers ? 'all' : categoryId,
+      prescription: 'all',
+      sort: 'featured',
+      onlyOffers: false,
+    }))
+    scrollToProducts()
+  }
+
+  function handleResetFilters() {
+    setFilters({
+      query: '',
+      category: 'all',
+      prescription: 'all',
+      sort: 'featured',
+      onlyOffers: false,
+    })
+  }
+
+  const activeCategoryName = useMemo(() => {
+    if (filters.onlyOffers) return 'Ofertas del Mes'
+    if (filters.query.trim()) return `Resultados para «${filters.query.trim()}»`
+    if (filters.category !== 'all') {
+      return categories.find((cat) => cat.id === filters.category)?.name ?? 'Productos'
+    }
+    return 'Productos Destacados'
+  }, [filters, categories])
 
   return (
     <>
-      <HeroSection />
+      <HeroSection
+        onSearch={handleHeroSearch}
+        onQuickFilter={handleHeroSearch}
+      />
 
-      <section className="section" aria-labelledby="categories-heading">
-        <div className="container">
-          <div className="section-header">
-            <div className="section-header__copy">
-              <span className="section-eyebrow">Explora por necesidad</span>
-              <h2 id="categories-heading" className="section-title">
-                Categorías pensadas para tu hogar
-              </h2>
-              <p className="section-subtitle">
-                Encuentra rápidamente el cuidado adecuado para cada etapa y
-                necesidad familiar.
-              </p>
-            </div>
-            <Link to="/catalogo" className="btn btn-secondary">
-              Ver todo el catálogo
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
+      <QuickActions onDeliveryClick={scrollToProducts} />
 
-          <div className="home-categories">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                to={`/catalogo?categoria=${category.id}`}
-                id={`home-category-${category.id}`}
-                className="category-card"
-              >
-                <div className="category-card__media">
-                  <img
-                    src={category.image}
-                    alt={category.name}
-                    className="category-card__image"
-                    loading="lazy"
-                    width={600}
-                    height={450}
-                  />
-                </div>
-                <div className="category-card__body">
-                  <h3 className="category-card__title">{category.name}</h3>
-                  <p className="category-card__desc">{category.description}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      <CategoryShowcase
+        categories={categories}
+        selectedCategory={filters.category}
+        onlyOffers={Boolean(filters.onlyOffers)}
+        onSelectPill={handleSelectPill}
+        onSelectCategory={handleSelectCategory}
+      />
 
       <section
-        className="section section--subtle"
+        id="productos-destacados"
+        className="home-products"
         aria-labelledby="featured-heading"
       >
         <div className="container">
-          <div className="section-header">
-            <div className="section-header__copy">
-              <span className="section-eyebrow">Selección recomendada</span>
-              <h2 id="featured-heading" className="section-title">
-                Destacados para tu botiquín
+          <div className="home-products__header">
+            <div className="home-products__heading-group">
+              <h2 id="featured-heading" className="home-products__title">
+                {activeCategoryName}
               </h2>
-              <p className="section-subtitle">
-                Los esenciales más solicitados por los hogares que confían en{' '}
-                {APP_CONFIG.name}.
+              <span className="home-products__count" aria-live="polite">
+                {filteredProducts.length}{' '}
+                {filteredProducts.length === 1 ? 'producto' : 'productos'}
+              </span>
+            </div>
+
+            <div className="home-products__actions">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  id="home-reset-filter-btn"
+                  className="btn btn-ghost btn-sm"
+                  onClick={handleResetFilters}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Limpiar filtro
+                </button>
+              )}
+              <Link to="/catalogo" className="home-products__all-link">
+                Ver catálogo completo
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {filteredProducts.length > 0 ? (
+            <div className="home-products__grid">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="home-products__empty" role="status">
+              <p className="home-products__empty-title">
+                No encontramos productos para esa búsqueda.
               </p>
+              <p className="home-products__empty-text">
+                Intenta con términos como «Paracetamol», «Vitaminas» o «Pañales»,
+                o limpia el filtro para ver los 12 productos disponibles.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={handleResetFilters}
+              >
+                Ver todos los productos
+              </button>
             </div>
-            <Link to="/catalogo" className="btn btn-primary">
-              Ver los 12 productos
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="home-featured-grid">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="pillars-heading">
-        <div className="container">
-          <div className="section-header">
-            <div className="section-header__copy">
-              <span className="section-eyebrow">Nuestro compromiso</span>
-              <h2 id="pillars-heading" className="section-title">
-                Cuidado farmacéutico con calidez de hogar
-              </h2>
-            </div>
-          </div>
-
-          <div className="home-pillars">
-            {PILLARS.map(({ icon: Icon, title, description }) => (
-              <article key={title} className="pillar-card">
-                <span className="pillar-card__icon" aria-hidden="true">
-                  <Icon size={22} />
-                </span>
-                <h3 className="pillar-card__title">{title}</h3>
-                <p className="pillar-card__desc">{description}</p>
-              </article>
-            ))}
-          </div>
+          )}
         </div>
       </section>
     </>

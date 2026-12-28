@@ -1,44 +1,53 @@
 :root {
-  /* Paleta Editorial Apothecary & Clinical Warmth (HSL) */
-  --color-primary: hsl(168, 62%, 22%);
-  --color-primary-hover: hsl(168, 66%, 16%);
-  --color-primary-active: hsl(168, 70%, 13%);
-  --color-primary-soft: hsl(158, 34%, 93%);
-  --color-primary-border: hsl(160, 26%, 80%);
+  /* Paleta oficial Farmacia Pharma-Wasi (Bolivia) */
+  --color-primary: #f59e0b;
+  --color-primary-hover: #ea8c15;
+  --color-primary-active: #d97706;
+  --color-primary-text: #d97706;
+  --color-primary-soft: #fff7ed;
+  --color-primary-soft-strong: #ffedd5;
+  --color-primary-border: #fed7aa;
 
-  --color-accent: hsl(18, 72%, 52%);
-  --color-accent-hover: hsl(18, 75%, 44%);
-  --color-accent-soft: hsl(20, 76%, 94%);
+  --color-secondary: #0284c7;
+  --color-secondary-hover: #0369a1;
+  --color-secondary-soft: #e0f2fe;
+  --color-secondary-border: #bae6fd;
 
-  --color-bg: hsl(40, 28%, 97%);
-  --color-bg-subtle: hsl(38, 22%, 94%);
+  --color-accent: #f59e0b;
+  --color-accent-hover: #ea8c15;
+  --color-accent-soft: #fef3c7;
+
+  --color-whatsapp: #16a34a;
+  --color-whatsapp-hover: #15803d;
+  --color-whatsapp-soft: #dcfce7;
+
+  /* Superficies */
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f8fafc;
+  --color-bg-warm: #fffbf5;
   --color-surface: #ffffff;
-  --color-surface-elevated: hsl(40, 33%, 99%);
-  --color-surface-tint: hsl(158, 24%, 96%);
-  --color-footer-bg: hsl(172, 34%, 13%);
-  --color-footer-surface: hsl(172, 28%, 18%);
+  --color-surface-elevated: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
-  --color-border: hsl(36, 18%, 89%);
-  --color-border-strong: hsl(35, 16%, 78%);
-
-  --color-text: hsl(172, 28%, 13%);
-  --color-text-secondary: hsl(170, 12%, 38%);
-  --color-text-muted: hsl(170, 9%, 49%);
-  --color-text-inverse: hsl(40, 28%, 97%);
-  --color-text-inverse-muted: hsl(162, 16%, 76%);
+  /* Textos en azul marino oscuro */
+  --color-text: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #475569;
+  --color-text-inverse: #ffffff;
 
   /* Estados semánticos */
-  --color-success: hsl(152, 58%, 29%);
-  --color-success-bg: hsl(150, 42%, 93%);
-  --color-info: hsl(206, 65%, 33%);
-  --color-info-bg: hsl(206, 55%, 94%);
-  --color-warning: hsl(34, 82%, 32%);
-  --color-warning-bg: hsl(38, 86%, 93%);
-  --color-danger: hsl(4, 70%, 44%);
-  --color-danger-bg: hsl(4, 75%, 95%);
+  --color-success: #15803d;
+  --color-success-bg: #dcfce7;
+  --color-info: #0369a1;
+  --color-info-bg: #e0f2fe;
+  --color-warning: #b45309;
+  --color-warning-bg: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fee2e2;
 
-  /* Tipografía */
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  /* Tipografía geométrica limpia */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --text-xs: 0.75rem;
@@ -46,14 +55,14 @@
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
-  --text-2xl: clamp(1.5rem, 1.3rem + 0.85vw, 1.95rem);
-  --text-3xl: clamp(1.9rem, 1.55rem + 1.5vw, 2.65rem);
-  --text-hero: clamp(2.25rem, 1.75rem + 2.3vw, 3.6rem);
+  --text-2xl: clamp(1.35rem, 1.18rem + 0.75vw, 1.75rem);
+  --text-3xl: clamp(1.75rem, 1.45rem + 1.3vw, 2.35rem);
+  --text-hero: clamp(2.15rem, 1.65rem + 2.2vw, 3.35rem);
 
   --leading-tight: 1.12;
   --leading-snug: 1.3;
-  --leading-normal: 1.58;
-  --leading-relaxed: 1.7;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.65;
 
   /* Espaciado */
   --space-1: 0.25rem;
@@ -67,27 +76,26 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-20: 5rem;
-  --space-24: 6rem;
 
   /* Layout */
-  --container-max: 1240px;
-  --container-padding: clamp(1rem, 3vw, 2rem);
+  --container-max: 1280px;
+  --container-padding: clamp(1rem, 2.5vw, 2rem);
   --navbar-height: 76px;
 
-  /* Radios */
+  /* Radios (rounded-2xl en tarjetas principales) */
   --radius-xs: 6px;
   --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
 
-  /* Sombras en capas */
-  --shadow-xs: 0 1px 2px hsla(172, 28%, 13%, 0.04);
-  --shadow-sm: 0 2px 6px hsla(172, 28%, 13%, 0.05), 0 1px 2px hsla(172, 28%, 13%, 0.03);
-  --shadow-md: 0 10px 26px -6px hsla(172, 28%, 13%, 0.08), 0 3px 8px -2px hsla(172, 28%, 13%, 0.04);
-  --shadow-lg: 0 20px 44px -12px hsla(172, 28%, 13%, 0.14), 0 8px 18px -6px hsla(172, 28%, 13%, 0.06);
-  --shadow-drawer: -12px 0 40px hsla(172, 28%, 13%, 0.16);
+  /* Sombras sutiles */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 22px 44px -14px rgba(15, 23, 42, 0.14), 0 8px 18px -8px rgba(15, 23, 42, 0.06);
+  --shadow-drawer: -12px 0 40px rgba(15, 23, 42, 0.16);
 
   /* Transiciones */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,5 +109,6 @@
   --z-navbar: 40;
   --z-backdrop: 80;
   --z-drawer: 90;
-  --z-skip: 100;
+  --z-modal: 100;
+  --z-skip: 120;
 }

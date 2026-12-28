@@ -1,10 +1,10 @@
 export const PRODUCT_CATEGORY_IDS = [
-  'analgesicos',
+  'medicamentos',
   'vitaminas',
-  'respiratorio',
-  'dermocosmetica',
-  'pediatrico',
-  'botiquin',
+  'cuidado-personal',
+  'mama-y-bebe',
+  'nutricion',
+  'primeros-auxilios',
 ] as const
 
 export type ProductCategoryId = (typeof PRODUCT_CATEGORY_IDS)[number]
@@ -53,4 +53,5 @@ export interface ProductFilterState {
   category: ProductCategoryId | 'all'
   prescription: PrescriptionFilter
   sort: ProductSortOption
+  onlyOffers?: boolean
 }

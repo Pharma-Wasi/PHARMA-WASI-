@@ -1,8 +1,16 @@
 import { useEffect } from 'react'
-import { AlertCircle, ArrowRight, ShoppingBag, Truck, X } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  MessageCircle,
+  ShoppingCart,
+  Truck,
+  X,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCart } from '@/hooks/useCart'
 import { formatCurrency } from '@/utils/format'
+import { buildCartOrderMessage, buildWhatsAppUrl } from '@/utils/whatsapp'
 import { CartItemRow } from './CartItemRow'
 import './CartDrawer.css'
 
@@ -37,6 +45,10 @@ export function CartDrawer() {
 
   if (!isDrawerOpen) return null
 
+  const whatsappOrderUrl = buildWhatsAppUrl(
+    buildCartOrderMessage(items, summary),
+  )
+
   return (
     <div className="cart-drawer-root">
       <div
@@ -53,7 +65,7 @@ export function CartDrawer() {
       >
         <header className="cart-drawer__header">
           <div className="cart-drawer__heading-wrap">
-            <ShoppingBag size={20} aria-hidden="true" />
+            <ShoppingCart size={20} aria-hidden="true" />
             <h2 id="cart-drawer-title" className="cart-drawer__title">
               Tu carrito
               <span className="cart-drawer__count">({summary.itemCount})</span>
@@ -73,12 +85,12 @@ export function CartDrawer() {
         {items.length === 0 ? (
           <div className="cart-drawer__empty">
             <span className="cart-drawer__empty-icon" aria-hidden="true">
-              <ShoppingBag size={28} />
+              <ShoppingCart size={28} />
             </span>
             <h3 className="cart-drawer__empty-title">Tu carrito está vacío</h3>
             <p className="cart-drawer__empty-text">
-              Explora nuestro catálogo y agrega los medicamentos o suplementos
-              que tu hogar necesita.
+              Agrega medicamentos, vitaminas o cuidado personal para armar tu
+              pedido en Bolivianos y enviarlo por WhatsApp.
             </p>
             <Link
               to="/catalogo"
@@ -101,10 +113,10 @@ export function CartDrawer() {
                       <strong>
                         {formatCurrency(summary.freeShippingRemaining)}
                       </strong>{' '}
-                      para envío gratuito.
+                      para envío gratuito en Cochabamba.
                     </>
                   ) : (
-                    <strong>Tienes envío gratuito en este pedido.</strong>
+                    <strong>¡Tienes envío gratuito en Cochabamba!</strong>
                   )}
                 </p>
                 <div
@@ -127,8 +139,7 @@ export function CartDrawer() {
                   <AlertCircle size={16} aria-hidden="true" />
                   <p>
                     Incluye productos con receta médica. Nuestro equipo
-                    farmacéutico solicitará la prescripción vigente antes de
-                    despachar.
+                    farmacéutico solicitará la prescripción vigente por WhatsApp.
                   </p>
                 </div>
               )}
@@ -164,27 +175,32 @@ export function CartDrawer() {
                 </div>
                 <div className="cart-drawer__row cart-drawer__row--total">
                   <dt>Total</dt>
-                  <dd>{formatCurrency(summary.total)}</dd>
+                  <dd className="cart-drawer__total-amount">
+                    {formatCurrency(summary.total)}
+                  </dd>
                 </div>
               </dl>
 
               <div className="cart-drawer__actions">
+                <a
+                  href={whatsappOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="cart-drawer-whatsapp-btn"
+                  className="btn btn-whatsapp btn-block"
+                >
+                  <MessageCircle size={17} aria-hidden="true" />
+                  Enviar pedido por WhatsApp
+                </a>
                 <Link
                   to="/carrito"
                   id="cart-drawer-view-full-btn"
-                  className="btn btn-primary btn-block"
-                  onClick={closeDrawer}
-                >
-                  Ver carrito completo
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
                   className="btn btn-secondary btn-block"
                   onClick={closeDrawer}
                 >
-                  Seguir comprando
-                </button>
+                  Ver carrito completo
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
               </div>
             </footer>
           </>

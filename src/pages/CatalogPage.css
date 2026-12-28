@@ -1,6 +1,6 @@
 .catalog-page__header {
-  padding-block: clamp(2.25rem, 4vw, 3.25rem);
-  background-color: var(--color-surface-elevated);
+  padding-block: clamp(2rem, 3.5vw, 2.75rem);
+  background-color: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border);
 }
 

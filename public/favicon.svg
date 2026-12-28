@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <rect width="48" height="48" rx="12" fill="#155B4E"/>
-  <path d="M10.5 22.8L24 11.5L37.5 22.8" stroke="#F9F7F4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M15 20.5V34.5C15 35.6046 15.8954 36.5 17 36.5H31C32.1046 36.5 33 35.6046 33 34.5V20.5" stroke="#F9F7F4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M24 22.5V31.5M19.5 27H28.5" stroke="#DD5E2D" stroke-width="3.2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M24 8h16a4 4 0 0 1 4 4v10h10a4 4 0 0 1 4 4v6H6v-6a4 4 0 0 1 4-4h10V12a4 4 0 0 1 4-4Z" stroke="#F59E0B" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M6 32v6a4 4 0 0 0 4 4h10v10a4 4 0 0 0 4 4h16a4 4 0 0 0 4-4V42h10a4 4 0 0 0 4-4v-6" stroke="#0284C7" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M12 36L32 19L52 36" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="26" y="29" width="5" height="5" rx="0.8" fill="#0284C7"/>
+  <rect x="33" y="29" width="5" height="5" rx="0.8" fill="#0284C7"/>
+  <rect x="26" y="36" width="5" height="5" rx="0.8" fill="#0284C7"/>
+  <rect x="33" y="36" width="5" height="5" rx="0.8" fill="#0284C7"/>
 </svg>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { CATEGORIES } from '@/data'
 import type {
   Product,
   ProductCategoryId,
@@ -6,6 +7,10 @@ import type {
   ProductSortOption,
 } from '@/types'
 import { normalizeSearchText } from '@/utils/format'
+
+const CATEGORY_LABEL_MAP = new Map<ProductCategoryId, string>(
+  CATEGORIES.map((category) => [category.id, `${category.name} ${category.shortName}`]),
+)
 
 function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
   const copy = [...items]
@@ -20,9 +25,7 @@ function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
       return copy.sort((a, b) => a.name.localeCompare(b.name, 'es'))
     case 'featured':
     default:
-      return copy.sort(
-        (a, b) => Number(b.featured) - Number(a.featured) || b.rating - a.rating,
-      )
+      return copy.sort((a, b) => Number(b.featured) - Number(a.featured))
   }
 }
 
@@ -47,6 +50,13 @@ export function useProductCatalog(
         return false
       }
 
+      if (
+        filters.onlyOffers &&
+        !(product.originalPrice && product.originalPrice > product.price)
+      ) {
+        return false
+      }
+
       if (filters.prescription === 'otc' && product.requiresPrescription) {
         return false
       }
@@ -63,6 +73,7 @@ export function useProductCatalog(
         const prescriptionTerms = product.requiresPrescription
           ? 'con receta medica prescripcion rx'
           : 'venta libre otc'
+        const categoryTerms = CATEGORY_LABEL_MAP.get(product.category) ?? ''
         const searchable = normalizeSearchText(
           [
             product.name,
@@ -71,6 +82,7 @@ export function useProductCatalog(
             product.shortDescription,
             product.description,
             product.presentation,
+            categoryTerms,
             prescriptionTerms,
           ].join(' '),
         )
@@ -81,13 +93,21 @@ export function useProductCatalog(
     })
 
     return sortProducts(matched, filters.sort)
-  }, [products, filters.query, filters.category, filters.prescription, filters.sort])
+  }, [
+    products,
+    filters.query,
+    filters.category,
+    filters.prescription,
+    filters.sort,
+    filters.onlyOffers,
+  ])
 
   const hasActiveFilters =
     filters.query.trim().length > 0 ||
     filters.category !== 'all' ||
     filters.prescription !== 'all' ||
-    filters.sort !== 'featured'
+    filters.sort !== 'featured' ||
+    Boolean(filters.onlyOffers)
 
   return {
     filteredProducts,

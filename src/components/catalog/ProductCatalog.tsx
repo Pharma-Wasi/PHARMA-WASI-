@@ -1,4 +1,4 @@
-import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { RotateCcw, Search, SlidersHorizontal, Tag, X } from 'lucide-react'
 import { useProductCatalog } from '@/hooks/useProductCatalog'
 import type {
   CategoryInfo,
@@ -116,27 +116,42 @@ export function ProductCatalog({
         />
 
         <div className="catalog__sub-row">
-          <div
-            className="catalog__rx-group"
-            role="group"
-            aria-label="Filtrar por condición de venta"
-          >
-            {PRESCRIPTION_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                id={`rx-filter-${option.value}`}
-                className={`catalog__rx-btn ${
-                  filters.prescription === option.value
-                    ? 'catalog__rx-btn--active'
-                    : ''
-                }`}
-                aria-pressed={filters.prescription === option.value}
-                onClick={() => updateField('prescription', option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+          <div className="catalog__rx-and-offers">
+            <div
+              className="catalog__rx-group"
+              role="group"
+              aria-label="Filtrar por condición de venta"
+            >
+              {PRESCRIPTION_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  id={`rx-filter-${option.value}`}
+                  className={`catalog__rx-btn ${
+                    filters.prescription === option.value
+                      ? 'catalog__rx-btn--active'
+                      : ''
+                  }`}
+                  aria-pressed={filters.prescription === option.value}
+                  onClick={() => updateField('prescription', option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              id="catalog-offers-toggle"
+              className={`catalog__offers-btn ${
+                filters.onlyOffers ? 'catalog__offers-btn--active' : ''
+              }`}
+              aria-pressed={Boolean(filters.onlyOffers)}
+              onClick={() => updateField('onlyOffers', !filters.onlyOffers)}
+            >
+              <Tag size={13} aria-hidden="true" />
+              Solo ofertas
+            </button>
           </div>
 
           <div className="catalog__summary-bar">
@@ -173,7 +188,7 @@ export function ProductCatalog({
             No encontramos productos con esos filtros
           </h2>
           <p className="catalog__empty-text">
-            Prueba con otro término, como «paracetamol», «vitamina» o «receta»,
+            Prueba con otro término, como «paracetamol», «vitaminas» o «pañales»,
             o restablece los filtros para ver todo el catálogo disponible.
           </p>
           <button

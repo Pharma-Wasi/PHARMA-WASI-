@@ -1,2 +1,2 @@
-export { MOCK_CATEGORIES } from './categories.mock'
-export { MOCK_PRODUCTS } from './products.mock'
+export { CATEGORIES } from './categories'
+export { PRODUCTS } from './products'

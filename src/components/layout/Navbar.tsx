@@ -1,20 +1,24 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Menu, Search, ShoppingBag, X } from 'lucide-react'
+import { FileUp, Menu, Search, ShoppingCart, X } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { useCart } from '@/hooks/useCart'
+import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
+import { formatCurrency } from '@/utils/format'
 import './Navbar.css'
 
 const NAV_LINKS = [
-  { to: '/', label: 'Inicio', end: true },
-  { to: '/catalogo', label: 'Catálogo', end: false },
-  { to: '/nosotros', label: 'Nosotros', end: false },
-  { to: '/carrito', label: 'Carrito', end: false },
+  { to: '/catalogo?categoria=medicamentos', label: 'Medicamentos' },
+  { to: '/catalogo?categoria=vitaminas', label: 'Vitaminas y Defensas' },
+  { to: '/catalogo?categoria=cuidado-personal', label: 'Cuidado Personal' },
+  { to: '/catalogo?categoria=mama-y-bebe', label: 'Mamá y Bebé' },
+  { to: '/catalogo?filtro=ofertas', label: 'Ofertas del Mes' },
 ] as const
 
 export function Navbar() {
   const { summary, openDrawer } = useCart()
+  const { openModal } = usePrescriptionModal()
   const navigate = useNavigate()
   const [searchValue, setSearchValue] = useState('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -28,6 +32,11 @@ export function Navbar() {
     } else {
       navigate('/catalogo')
     }
+  }
+
+  function handleOpenPrescription() {
+    setIsMobileMenuOpen(false)
+    openModal()
   }
 
   function closeMobileMenu() {
@@ -44,20 +53,14 @@ export function Navbar() {
           aria-label="Pharma-Wasi — Ir al inicio"
           onClick={closeMobileMenu}
         >
-          <BrandLogo compact />
+          <BrandLogo size="md" />
         </Link>
 
         <nav className="navbar__nav" aria-label="Navegación principal">
           <ul className="navbar__links">
             {NAV_LINKS.map((link) => (
               <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={link.end}
-                  className={({ isActive }) =>
-                    `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                  }
-                >
+                <NavLink to={link.to} className="navbar__link">
                   {link.label}
                 </NavLink>
               </li>
@@ -65,41 +68,46 @@ export function Navbar() {
           </ul>
         </nav>
 
-        <form
-          className="navbar__search"
-          role="search"
-          onSubmit={handleSearchSubmit}
-          aria-label="Buscar medicamentos o productos"
-        >
-          <Search className="navbar__search-icon" size={16} aria-hidden="true" />
-          <input
-            id="navbar-search-input"
-            type="search"
-            className="navbar__search-input"
-            placeholder="Buscar medicamento o activo"
-            value={searchValue}
-            onChange={(event) => setSearchValue(event.target.value)}
-            aria-label="Buscar medicamento o principio activo"
-          />
-        </form>
+        <div className="navbar__right">
+          <form
+            className="navbar__search"
+            role="search"
+            onSubmit={handleSearchSubmit}
+            aria-label="Buscar medicamentos o síntomas"
+          >
+            <Search className="navbar__search-icon" size={15} aria-hidden="true" />
+            <input
+              id="navbar-search-input"
+              type="search"
+              className="navbar__search-input"
+              placeholder="Buscar medicamentos, síntomas..."
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
+              aria-label="Buscar medicamentos, síntomas"
+            />
+          </form>
 
-        <div className="navbar__actions">
+          <button
+            type="button"
+            id="navbar-upload-rx-btn"
+            className="btn btn-primary btn-sm navbar__rx-btn"
+            onClick={handleOpenPrescription}
+          >
+            <FileUp size={15} aria-hidden="true" />
+            Subir Receta
+          </button>
+
           <button
             type="button"
             id="navbar-cart-btn"
             className="navbar__cart-btn"
             onClick={openDrawer}
-            aria-label={`Abrir carrito (${summary.itemCount} ${
-              summary.itemCount === 1 ? 'producto' : 'productos'
-            })`}
+            aria-label={`Abrir carrito: ${formatCurrency(summary.subtotal)} (${summary.itemCount} productos)`}
           >
-            <ShoppingBag size={19} aria-hidden="true" />
-            <span className="navbar__cart-text">Carrito</span>
-            {summary.itemCount > 0 && (
-              <span className="navbar__cart-badge" aria-hidden="true">
-                {summary.itemCount}
-              </span>
-            )}
+            <ShoppingCart size={18} aria-hidden="true" />
+            <span className="navbar__cart-label">
+              {formatCurrency(summary.subtotal)} ({summary.itemCount})
+            </span>
           </button>
 
           <button
@@ -133,32 +141,56 @@ export function Navbar() {
                 id="navbar-mobile-search-input"
                 type="search"
                 className="navbar__search-input"
-                placeholder="Buscar medicamento…"
+                placeholder="Buscar medicamentos, síntomas..."
                 value={searchValue}
                 onChange={(event) => setSearchValue(event.target.value)}
-                aria-label="Buscar medicamento"
+                aria-label="Buscar medicamentos"
               />
             </form>
+
             <nav aria-label="Navegación móvil">
               <ul className="navbar__mobile-links">
                 {NAV_LINKS.map((link) => (
                   <li key={link.to}>
-                    <NavLink
+                    <Link
                       to={link.to}
-                      end={link.end}
                       onClick={closeMobileMenu}
-                      className={({ isActive }) =>
-                        `navbar__mobile-link ${
-                          isActive ? 'navbar__mobile-link--active' : ''
-                        }`
-                      }
+                      className="navbar__mobile-link"
                     >
                       {link.label}
-                    </NavLink>
+                    </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    to="/nosotros"
+                    onClick={closeMobileMenu}
+                    className="navbar__mobile-link"
+                  >
+                    Nosotros
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/carrito"
+                    onClick={closeMobileMenu}
+                    className="navbar__mobile-link"
+                  >
+                    Mi Carrito ({formatCurrency(summary.subtotal)})
+                  </Link>
+                </li>
               </ul>
             </nav>
+
+            <button
+              type="button"
+              id="navbar-mobile-upload-rx-btn"
+              className="btn btn-primary btn-block"
+              onClick={handleOpenPrescription}
+            >
+              <FileUp size={16} aria-hidden="true" />
+              Subir Receta
+            </button>
           </div>
         </div>
       )}

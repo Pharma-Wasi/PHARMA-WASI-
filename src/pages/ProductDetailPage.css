@@ -33,17 +33,22 @@
 }
 
 .detail-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
   overflow: hidden;
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border);
-  background-color: var(--color-bg-subtle);
-  box-shadow: var(--shadow-md);
+  background-color: #ffffff;
+  box-shadow: var(--shadow-sm);
 }
 
 .detail-media__image {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  max-height: 400px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
 }
 
 .detail-info__badges {
@@ -120,9 +125,9 @@
 
 .detail-price-box__price {
   font-size: 1.85rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .detail-price-box__original {
@@ -269,8 +274,20 @@
 
 .detail-related__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-  gap: var(--space-5);
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .detail-related__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1120px) {
+  .detail-related__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .detail-not-found {

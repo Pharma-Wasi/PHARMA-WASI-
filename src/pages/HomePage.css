@@ -1,112 +1,98 @@
-.home-categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: var(--space-5);
+.home-products {
+  padding-block: var(--space-4) var(--space-12);
+  background-color: #ffffff;
+  scroll-margin-top: calc(var(--navbar-height) + 1rem);
 }
 
-.category-card {
+.home-products__header {
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-xs);
-  transition:
-    transform var(--transition-base),
-    box-shadow var(--transition-base),
-    border-color var(--transition-base);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
-.category-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-  border-color: var(--color-primary-border);
+.home-products__heading-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
-.category-card__media {
-  overflow: hidden;
-  background-color: var(--color-bg-subtle);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.category-card__image {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  transition: transform var(--transition-slow);
-}
-
-.category-card:hover .category-card__image {
-  transform: scale(1.03);
-}
-
-.category-card__body {
-  padding: var(--space-4) var(--space-5) var(--space-5);
-}
-
-.category-card__title {
+.home-products__title {
   font-family: var(--font-display);
-  font-size: 1.18rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--color-text);
-  transition: color var(--transition-fast);
 }
 
-.category-card:hover .category-card__title {
-  color: var(--color-primary);
+.home-products__count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
-.category-card__desc {
-  margin-top: 0.35rem;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
+.home-products__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.home-featured-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-  gap: var(--space-5);
-}
-
-.home-pillars {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-5);
-}
-
-.pillar-card {
-  padding: var(--space-6);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-xs);
-}
-
-.pillar-card__icon {
+.home-products__all-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary);
+  gap: 0.3rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-secondary);
 }
 
-.pillar-card__title {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 600;
+.home-products__all-link:hover {
+  color: var(--color-secondary-hover);
+  text-decoration: underline;
+}
+
+.home-products__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.home-products__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
+}
+
+.home-products__empty-title {
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--color-text);
 }
 
-.pillar-card__desc {
-  margin-top: var(--space-2);
+.home-products__empty-text {
+  max-width: 48ch;
   font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
   color: var(--color-text-secondary);
+}
+
+@media (min-width: 640px) {
+  .home-products__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1120px) {
+  .home-products__grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }

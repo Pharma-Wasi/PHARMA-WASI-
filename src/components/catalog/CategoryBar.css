@@ -31,22 +31,22 @@
 }
 
 .category-pill:hover {
-  border-color: var(--color-primary-border);
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary);
+  border-color: var(--color-secondary-border);
+  background-color: var(--color-secondary-soft);
+  color: var(--color-secondary);
 }
 
 .category-pill--active {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  font-weight: 600;
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .category-pill--active:hover {
-  background-color: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
-  color: var(--color-text-inverse);
+  background-color: var(--color-secondary-hover);
+  border-color: var(--color-secondary-hover);
+  color: #ffffff;
 }
 
 .category-pill__count {
