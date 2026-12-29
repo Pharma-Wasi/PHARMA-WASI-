@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/.netlify/functions/control-facilito",
+      "destination": "/api/control-facilito"
     }
   ]
 }
