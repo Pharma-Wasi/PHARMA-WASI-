@@ -29,8 +29,11 @@ interface FunctionPayload {
   degraded?: boolean
   error?: string
   debug?: {
-    hasCustomKey: boolean
-    keyLength: number
+    hasCustomKey?: boolean
+    keyLength?: number
+    priceChannel?: string
+    sampleRawProducts?: Array<Record<string, unknown>>
+    sampleRawCategories?: ControlFacilitoCategoryRaw[]
   }
   meta: {
     source: 'control-facilito'
@@ -160,14 +163,16 @@ export async function handleControlFacilitoRequest(
 
   const cleanHardcodedKey = HARDCODED_API_KEY.trim()
   const apiKey =
-    cleanHardcodedKey && cleanHardcodedKey !== 'TU_CLAVE_CF_LIVE_AQUI'
+    cleanHardcodedKey &&
+    cleanHardcodedKey !== 'TU_CLAVE_CF_LIVE_AQUI' &&
+    cleanHardcodedKey !== 'PEGA_TU_CLAVE_AQUI'
       ? cleanHardcodedKey
       : process.env.CONTROL_FACILITO_API_KEY?.trim() || ''
 
   const baseUrl = normalizeBaseUrl(process.env.CONTROL_FACILITO_BASE_URL)
   const almacenId = process.env.CONTROL_FACILITO_ALMACEN_ID?.trim() || undefined
   const priceChannel =
-    process.env.CONTROL_FACILITO_PRICE_CHANNEL?.trim() || 'precio_mall'
+    process.env.CONTROL_FACILITO_PRICE_CHANNEL?.trim() || 'precio_menor'
 
   try {
     const categoriesPromise = fetchPaginated<ControlFacilitoCategoryRaw>(
@@ -227,10 +232,26 @@ export async function handleControlFacilitoRequest(
       priceChannel,
     })
 
+    const isDebug = url.searchParams.get('debug') === '1'
+    const debugPayload = isDebug
+      ? {
+          priceChannel,
+          sampleRawProducts: productsRaw.slice(0, 3).map((item) => {
+            const copy: Record<string, unknown> = {
+              ...(item as unknown as Record<string, unknown>),
+            }
+            delete copy.costo
+            return copy
+          }),
+          sampleRawCategories: categoriesRaw.slice(0, 10),
+        }
+      : undefined
+
     return jsonResponse(
       {
         products,
         categories: resource === 'products' ? [] : categories,
+        ...(debugPayload ? { debug: debugPayload } : {}),
         meta: {
           source: 'control-facilito',
           resource,
@@ -240,7 +261,9 @@ export async function handleControlFacilitoRequest(
         },
       },
       200,
-      'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
+      isDebug
+        ? 'no-store'
+        : 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
     )
   } catch (error) {
     const realError =
