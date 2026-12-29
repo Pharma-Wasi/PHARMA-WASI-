@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ProductCatalog } from '@/components/catalog/ProductCatalog'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -29,9 +29,24 @@ export default function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [prescription, setPrescription] = useState<PrescriptionFilter>('all')
   const [sort, setSort] = useState<ProductSortOption>('featured')
+  const [products, setProducts] = useState<any[]>([])
+  const [categories, setCategories] = useState<any[]>([])
 
-  const products = useMemo(() => getAllProducts(), [])
-  const categories = useMemo(() => getCategories(), [])
+  useEffect(() => {
+    let active = true
+
+    Promise.all([getAllProducts(), getCategories()]).then(
+      ([loadedProducts, loadedCategories]) => {
+        if (!active) return
+        setProducts(Array.isArray(loadedProducts) ? loadedProducts : [])
+        setCategories(Array.isArray(loadedCategories) ? loadedCategories : [])
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const filters: ProductFilterState = useMemo(
     () => ({
