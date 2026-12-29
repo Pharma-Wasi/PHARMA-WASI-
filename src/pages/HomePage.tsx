@@ -1,26 +1,19 @@
-import { useMemo, useState } from 'react'
-import { ArrowRight, RotateCcw } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { ProductCard } from '@/components/catalog/ProductCard'
-import { HeroSection } from '@/components/hero/HeroSection'
-import { CategoryShowcase } from '@/components/home/CategoryShowcase'
-import type { ShowcasePill } from '@/components/home/CategoryShowcase'
-import { QuickActions } from '@/components/home/QuickActions'
-import { APP_CONFIG } from '@/config/app.config'
-import { useDocumentMeta } from '@/hooks/useDocumentMeta'
-import { useProductCatalog } from '@/hooks/useProductCatalog'
-import { getAllProducts, getCategories } from '@/services/product.service'
-import type { ProductCategoryId, ProductFilterState } from '@/types'
-import './HomePage.css'
+import { useMemo, useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
+import { ProductCard } from '@/components/catalog/ProductCard';
+import { Button } } from '@/components/ui/Button';
+import { HeroSection } from '@/components/home/HeroSection';
+import { CategoryShowcase } from '@/components/home/CategoryShowcase';
+import { QuickActions } from '@/components/home/ QuickActions';
+import { APP_CONFIG } from '@/config/app.config';
+import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { getAllProducts, getCategories, useProductCatalog } from '@/hooks/useProductCatalog';
 
 export default function HomePage() {
-  useDocumentMeta({
-    title: `${APP_CONFIG.name} | Tu farmacia en casa en Cochabamba`,
-    description:
-      'Farmacia Pharma-Wasi en Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad. Pide medicamentos, vitaminas, cuidado personal y cotiza tu receta médica por WhatsApp.',
-  })
+  const categories = useState<string[]>([]);
+  const products = uState<Product[]>([]);
 
-  const categories = useMemo(() => getCategories(), [])
   const products = useMemo(() => getAllProducts(), [])
 
   const [filters, setFilters] = useState<ProductFilterState>({
