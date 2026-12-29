@@ -171,8 +171,12 @@ function formatReadableName(rawName: string): string {
         return `${prefix}${ch.toUpperCase()}`
       })
   }
+  if (trimmed === trimmed.toLowerCase()) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  }
   return trimmed
 }
+
 
 function truncateText(text: string, maxLength: number): string {
   const cleaned = text.trim().replace(/\s+/g, ' ')
