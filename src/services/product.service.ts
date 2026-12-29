@@ -59,9 +59,12 @@ async function fetchCatalog(): Promise<CatalogPayload> {
   inFlightRequest = (async () => {
     const controller = new AbortController()
     const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    const url = buildCatalogUrl('catalog')
+
+    console.log('[Catalogo] Solicitando URL:', url)
 
     try {
-      const response = await fetch(buildCatalogUrl('catalog'), {
+      const response = await fetch(url, {
         method: 'GET',
         headers: { Accept: 'application/json' },
         signal: controller.signal,
@@ -69,11 +72,26 @@ async function fetchCatalog(): Promise<CatalogPayload> {
 
       const contentType = response.headers.get('content-type') ?? ''
       if (!response.ok || !contentType.toLowerCase().includes('application/json')) {
+        const errorBody = await response.text().catch(() => '(sin cuerpo)')
+        console.error('[Catalogo] Respuesta con error o formato invalido:', {
+          url,
+          status: response.status,
+          statusText: response.statusText,
+          contentType,
+          body: errorBody,
+        })
         return EMPTY_CATALOG
       }
 
       const raw: unknown = await response.json()
       const data = normalizeCatalogPayload(raw)
+
+      console.log('[Catalogo] Datos recibidos:', {
+        productos: data.products.length,
+        categorias: data.categories.length,
+        degraded: data.degraded,
+        raw,
+      })
 
       if (!data.degraded && (data.products.length > 0 || data.categories.length > 0)) {
         cachedCatalog = {
@@ -83,7 +101,8 @@ async function fetchCatalog(): Promise<CatalogPayload> {
       }
 
       return data
-    } catch {
+    } catch (error) {
+      console.error('[Catalogo] Fallo de red o timeout:', error)
       return EMPTY_CATALOG
     } finally {
       globalThis.clearTimeout(timeoutId)
