@@ -177,7 +177,6 @@ function formatReadableName(rawName: string): string {
   return trimmed
 }
 
-
 function truncateText(text: string, maxLength: number): string {
   const cleaned = text.trim().replace(/\s+/g, ' ')
   if (cleaned.length <= maxLength) return cleaned
@@ -309,7 +308,7 @@ function resolvePriceChannel(rawChannel?: string): PriceChannel {
   if (VALID_PRICE_CHANNELS.has(normalized)) {
     return normalized as PriceChannel
   }
-  return 'precio_mall'
+  return 'precio_menor'
 }
 
 function resolvePricing(
@@ -403,6 +402,7 @@ export function mapControlFacilitoProduct(
   stockMap: Map<string, number>,
   categoryMap: Map<string, MappedCategory>,
   priceChannel?: string,
+  rawCategoryIdMap?: Map<string, string>,
 ): MappedProduct | null {
   const rawName = typeof raw.nombre === 'string' ? raw.nombre.trim() : ''
   const rawId = raw.id ?? raw.codigo
@@ -413,7 +413,15 @@ export function mapControlFacilitoProduct(
 
   const rawCategoryName = raw.categoria?.nombre ?? undefined
   const rawCategoryId = raw.categoria?.id ?? raw.id_categoria ?? undefined
-  const categoryId = normalizeCategoryId(rawCategoryName, rawCategoryId)
+  const rawCategoryKey =
+    rawCategoryId !== undefined && rawCategoryId !== null
+      ? String(rawCategoryId).trim()
+      : ''
+  const matchedCategoryId = rawCategoryKey
+    ? rawCategoryIdMap?.get(rawCategoryKey)
+    : undefined
+  const categoryId =
+    matchedCategoryId ?? normalizeCategoryId(rawCategoryName, rawCategoryId)
 
   if (!categoryMap.has(categoryId)) {
     const derived = mapControlFacilitoCategory({
@@ -519,11 +527,20 @@ export function mapControlFacilitoCatalog(input: {
   priceChannel?: string
 }): { products: MappedProduct[]; categories: MappedCategory[] } {
   const categoryMap = new Map<string, MappedCategory>()
+  const rawCategoryIdMap = new Map<string, string>()
 
   for (const rawCategory of input.categoriesRaw) {
     const mappedCategory = mapControlFacilitoCategory(rawCategory)
-    if (mappedCategory && !categoryMap.has(mappedCategory.id)) {
-      categoryMap.set(mappedCategory.id, mappedCategory)
+    if (mappedCategory) {
+      if (!categoryMap.has(mappedCategory.id)) {
+        categoryMap.set(mappedCategory.id, mappedCategory)
+      }
+      if (rawCategory.id !== undefined && rawCategory.id !== null) {
+        const rawKey = String(rawCategory.id).trim()
+        if (rawKey) {
+          rawCategoryIdMap.set(rawKey, mappedCategory.id)
+        }
+      }
     }
   }
 
@@ -536,6 +553,7 @@ export function mapControlFacilitoCatalog(input: {
       stockMap,
       categoryMap,
       input.priceChannel,
+      rawCategoryIdMap,
     )
     if (mappedProduct) {
       products.push(mappedProduct)
