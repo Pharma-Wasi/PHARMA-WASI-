@@ -194,6 +194,156 @@ const FALLBACK_IMAGES: Record<string, string> = {
   'primeros-auxilios': '/images/cat-primeros-auxilios.jpg',
 }
 
+export const CANONICAL_PHARMA_CATEGORIES: ReadonlyArray<MappedCategory> = [
+  {
+    id: 'medicamentos',
+    name: 'Medicamentos',
+    shortName: 'Medicamentos',
+    description:
+      'Analgésicos, antiinflamatorios y tratamientos de confianza para tu hogar.',
+    image: '/images/cat-medicamentos.jpg',
+  },
+  {
+    id: 'vitaminas',
+    name: 'Vitaminas y Defensas',
+    shortName: 'Vitaminas',
+    description:
+      'Suplementos diarios para energía, inmunidad y vitalidad familiar.',
+    image: '/images/cat-vitaminas.jpg',
+  },
+  {
+    id: 'cuidado-personal',
+    name: 'Cuidado Personal',
+    shortName: 'Cuidado Personal',
+    description:
+      'Dermocosmética, fotoprotección e hidratación clínica diaria.',
+    image: '/images/cat-cuidado-personal.jpg',
+  },
+  {
+    id: 'mama-y-bebe',
+    name: 'Mamá y Bebé',
+    shortName: 'Mamá y Bebé',
+    description:
+      'Pañales, termómetros y cuidado delicado para los más pequeños.',
+    image: '/images/cat-mama-bebe.jpg',
+  },
+  {
+    id: 'nutricion',
+    name: 'Nutrición y Bienestar',
+    shortName: 'Nutrición',
+    description:
+      'Proteínas, colágeno y fórmulas equilibradas para tu día a día.',
+    image: '/images/cat-nutricion.jpg',
+  },
+  {
+    id: 'primeros-auxilios',
+    name: 'Primeros Auxilios',
+    shortName: 'Primeros Auxilios',
+    description: 'Suero oral, vendas, gasas e insumos esenciales de botiquín.',
+    image: '/images/cat-primeros-auxilios.jpg',
+  },
+]
+
+const CANONICAL_CATEGORY_MAP = new Map<string, MappedCategory>(
+  CANONICAL_PHARMA_CATEGORIES.map((category) => [category.id, category]),
+)
+
+const GENERIC_POS_CATEGORY_IDS: ReadonlySet<string> = new Set([
+  'medicamentos',
+  'otros',
+  'unidad',
+  'general',
+  'sin-categoria',
+  'varios',
+])
+
+const IGNORED_EMPTY_POS_CATEGORY_IDS: ReadonlySet<string> = new Set([
+  'unidad',
+  'otros',
+  'sin-categoria',
+])
+
+const STRONG_MEDICATION_PATTERN =
+  /diclofenac|clofenac|ketorolac|ibuprofen|paracetamol|acetaminofen|amoxicilin|azitromicin|ciprofloxac|cefixim|ceftriaxon|betametason|dexametason|prednison|tadalafil|sildenafil|losartan|enalapril|amlodipin|atorvastatin|metformin|omeprazol|esomeprazol|pantoprazol|ranitidin|salbutamol|loratadin|cetirizin|clorfenamin|fluconazol|metronidazol|albendazol|ivermectin|tramadol|clonazepam|alprazolam|sertralin|fluoxetin|tamsulosin|ambroxol|dextrometorf|antigripal|antibiotico|corticoesteroide|antiinflamatorio|antihipertensivo/
+
+const FIRST_AID_TEXT_PATTERN =
+  /\bgasa\b|\bvenda\b|\bvendaje\b|\balgodon\b|\bcurita|\baposito\b|\besparadrapo\b|\bmicropore\b|\btranspore\b|\bjeringa|\baguja\b|\bcateter\b|\bbranula\b|\bvenoclisis\b|\bguante|\bbarbijo\b|\bmascarilla\b|\btapaboca|\btermometro\b|\btensiometro\b|\boximetro\b|\bnebulizador\b|\bglucometro\b|\blanceta\b|\btira reactiva\b|\btiras reactivas\b|\bbotiquin\b|\balcohol\b|\bagua oxigenada\b|\bpovidona\b|\byodo\b|\bmerthiolate\b|\bclorhexidina\b|\bsuero fisiologico\b|\bsolucion salina\b|\bbajalengua\b|\bsonda\b|\bcondon|\bpreservativo\b|\bprueba de embarazo\b|\btest de embarazo\b|\bevatest\b|\bfaja\b|\brodillera\b|\btobillera\b|\bmunequera\b|\bcollarin\b|\bparche poroso\b/
+
+const FIRST_AID_BRAND_PATTERN =
+  /\bnipro\b|\bomron\b|\b3m\b|\bnexcare\b|\bcuritas\b|\baccu-?chek\b|\bfreestyle\b|\bdurex\b|\bprime\b/
+
+const BABY_TEXT_PATTERN =
+  /\bpanal|\bbiberon|\bmamadera\b|\bchupon\b|\bchupete\b|\btetina\b|\bformula infantil\b|\bleche infantil\b|\bmaternidad\b|\blactancia\b|\bextractor de leche\b|\bprotector mamario\b|\btoallita humeda|\btoallitas humedas|\bpanito humedo|\bpanitos humedos|\bescaldadura\b|\bhipoglos\b|\bbepanthen\b|\bdesitin\b|\bbebe|\bbaby\b|\brecien nacido\b|\blactante\b|\bpediasure\b|\benfamil\b|\bsimilac\b|\bnan\s/
+
+const BABY_BRAND_PATTERN =
+  /\bhuggies\b|\bpampers\b|\bbabysec\b|\bninet\b|\bjohnsons?\b|\bavent\b|\bchicco\b|\bmustela\b|\bnuk\b|\bpigeon\b/
+
+const BABY_PEDIATRIC_FALLBACK_PATTERN =
+  /\binfantil\b|\bjunior\b|\bpediatric|\bkids\b/
+
+const PERSONAL_CARE_TEXT_PATTERN =
+  /\bshampoo\b|\bchampu\b|\bacondicionador\b|\bjabon|\bgel de bano\b|\bgel de ducha\b|\bcrema facial\b|\bcrema corporal\b|\bcrema hidratante\b|\blocion corporal\b|\bprotector solar\b|\bbloqueador solar\b|\bfotoprotector\b|\bfps\b|\bspf\b|\bpasta dental\b|\bcrema dental\b|\bdentifrico\b|\bcepillo dental\b|\bcepillo de dientes\b|\bhilo dental\b|\bseda dental\b|\benjuague bucal\b|\bcolutorio\b|\bdesodorante\b|\bantitranspirante\b|\btalco\b|\bperfume\b|\bcolonia\b|\bagua micelar\b|\blimpiador facial\b|\bexfoliante\b|\bserum facial\b|\bcontorno de ojos\b|\bbalsamo labial\b|\bmanteca de cacao\b|\btoalla higienica|\btoallas higienicas|\btoalla sanitaria|\bprotector diario\b|\btampon|\brastrillo\b|\bafeitadora\b|\bespuma de afeitar\b|\brepelente\b|\btinte\b|\besmalte\b|\bquitaesmalte\b|\bhisopo|\bcotonete|\banticaspa\b|\bdermolimpiador\b|\bemoliente\b|\bhumectante\b|\bpiel seca\b|\bmanchas faciales\b|\barrugas\b/
+
+const PERSONAL_CARE_BRAND_PATTERN =
+  /\bdoctor dent\b|\bdr\.? dent\b|\bcolgate\b|\boral[- ]?b\b|\bsensodyne\b|\blisterine\b|\bpepsodent\b|\bponds\b|\bnivea\b|\beucerin\b|\bdove\b|\bla roche\b|\bbioderma\b|\bisdin\b|\bcetaphil\b|\bcerave\b|\bgarnier\b|\bpantene\b|\bhead & shoulders\b|\bsedal\b|\brexona\b|\baxe\b|\bgillette\b|\bvenus\b|\bkotex\b|\bnosotras\b|\balways\b|\bcarefree\b|\bneutrogena\b|\bvichy\b|\bavene\b|\buriage\b|\bsesderma\b|\bheliocare\b|\bvaseline\b|\blubriderm\b|\bcicatricure\b|\basepxia\b|\btio nacho\b/
+
+const NUTRITION_TEXT_PATTERN =
+  /\bproteina|\bwhey\b|\bcolageno\b|\bcreatina\b|\baminoacido|\bbcaa\b|\bglutamina\b|\bbatido\b|\bsuero oral\b|\brehidratacion\b|\belectrolito|\bpedialyte\b|\bhidraplus\b|\bsales de rehidratacion\b|\bfibra\b|\bpsyllium\b|\bchia\b|\blinaza\b|\bstevia\b|\bedulcorante\b|\bendulzante\b|\bmiel\b|\bpropoleo\b|\bjalea real\b|\bte verde\b|\binfusion\b|\bensure\b|\bglucerna\b|\benterex\b|\bsustagen\b|\bfresubin\b|\bnutren\b|\bprobiotico|\bprebiotico|\blactobacil|\benterogermina\b|\bfloratil\b|\bbagovital\b|\blevadura de cerveza\b|\bespirulina\b|\bspirulina\b|\bclorofila\b|\bmaca\b|\bginseng\b|\bvaleriana\b|\bpasiflora\b|\bmelatonina\b|\btriptofano\b|\bomega[- ]?3\b|\baceite de pescado\b|\bglucosamin|\bcondroitin|\bcurcuma\b|\bresveratrol\b|\bcoenzima q10\b|\blecitina\b/
+
+const NUTRITION_BRAND_PATTERN =
+  /\bensure\b|\bglucerna\b|\bla justicia\b|\bnatures? bounty\b|\bnow foods\b|\bsolgar\b|\bgnc\b|\bmason natural\b/
+
+const VITAMINS_TEXT_PATTERN =
+  /\bvitamina|\bmultivitamin|\bpolivitamin|\bcomplejo b\b|\bneurobion\b|\bbedoyecta\b|\bb12\b|\bb6\b|\bacido folico\b|\bfolato\b|\bzinc\b|\bmagnesio\b|\bcalcio\b|\bhierro\b|\bferroso\b|\bselenio\b|\bpotasio\b|\bdefensas\b|\binmune\b|\binmunidad\b|\bredoxon\b|\bberocca\b|\bsupradyn\b|\bcentrum\b|\bpharmaton\b|\bdayamineral\b|\bvigantol\b|\bcolecalciferol\b|\bbiotina\b|\bantioxidante\b|\benergizante\b|\bvitalidad\b|\bcalcibon\b|\bosteocare\b|\bferrum\b|\bmaltofer\b/
+
+export function inferPharmacyCategory(raw: ControlFacilitoProductRaw): string {
+  const subName =
+    typeof raw.subcategoria === 'string'
+      ? raw.subcategoria
+      : raw.subcategoria?.nombre ?? ''
+  const combinedText = stripAccents(
+    [raw.nombre ?? '', raw.descripcion ?? '', raw.marca ?? '', raw.modelo ?? '', subName].join(' '),
+  ).toLowerCase()
+  const brandText = stripAccents(raw.marca ?? '').toLowerCase()
+  const isStrongMedication = STRONG_MEDICATION_PATTERN.test(combinedText)
+
+  if (
+    FIRST_AID_TEXT_PATTERN.test(combinedText) ||
+    FIRST_AID_BRAND_PATTERN.test(brandText)
+  ) {
+    return 'primeros-auxilios'
+  }
+
+  if (
+    BABY_TEXT_PATTERN.test(combinedText) ||
+    BABY_BRAND_PATTERN.test(brandText) ||
+    (!isStrongMedication && BABY_PEDIATRIC_FALLBACK_PATTERN.test(combinedText))
+  ) {
+    return 'mama-y-bebe'
+  }
+
+  if (
+    PERSONAL_CARE_TEXT_PATTERN.test(combinedText) ||
+    PERSONAL_CARE_BRAND_PATTERN.test(brandText)
+  ) {
+    return 'cuidado-personal'
+  }
+
+  if (
+    !isStrongMedication &&
+    (NUTRITION_TEXT_PATTERN.test(combinedText) ||
+      NUTRITION_BRAND_PATTERN.test(brandText))
+  ) {
+    return 'nutricion'
+  }
+
+  if (!isStrongMedication && VITAMINS_TEXT_PATTERN.test(combinedText)) {
+    return 'vitaminas'
+  }
+
+  return 'medicamentos'
+}
+
 function stripAccents(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
@@ -704,21 +854,28 @@ export function mapControlFacilitoProduct(
     ? rawCategoryIdMap?.get(rawCategoryKey)
     : undefined
 
-  const categoryId = rawCategoryName
+  const explicitCategoryId = rawCategoryName
     ? normalizeCategoryId(rawCategoryName, rawCategoryId)
-    : (matchedCategoryId ?? 'medicamentos')
+    : matchedCategoryId
 
-  if (
-    !categoryMap.has(categoryId) &&
-    (rawCategoryName || categoryId === 'medicamentos')
-  ) {
-    const derived = mapControlFacilitoCategory({
-      id: rawCategoryId,
-      nombre: rawCategoryName || 'Medicamentos',
-      imagen: raw.categoria?.imagen,
-    })
-    if (derived) {
-      categoryMap.set(derived.id, derived)
+  const categoryId =
+    !explicitCategoryId || GENERIC_POS_CATEGORY_IDS.has(explicitCategoryId)
+      ? inferPharmacyCategory(raw)
+      : explicitCategoryId
+
+  if (!categoryMap.has(categoryId)) {
+    const canonical = CANONICAL_CATEGORY_MAP.get(categoryId)
+    if (canonical) {
+      categoryMap.set(canonical.id, canonical)
+    } else if (rawCategoryName) {
+      const derived = mapControlFacilitoCategory({
+        id: rawCategoryId,
+        nombre: rawCategoryName,
+        imagen: raw.categoria?.imagen,
+      })
+      if (derived) {
+        categoryMap.set(derived.id, derived)
+      }
     }
   }
 
@@ -849,6 +1006,7 @@ export function mapControlFacilitoCatalog(input: {
 
   const stockMap = buildStockMap(input.inventoryRaw, input.almacenId)
   const products: MappedProduct[] = []
+  const categoryProductCounts = new Map<string, number>()
   const shouldLogZeroPrice =
     Boolean(input.debug) ||
     (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production')
@@ -871,12 +1029,56 @@ export function mapControlFacilitoCatalog(input: {
         )
         loggedZeroPrice = true
       }
+      categoryProductCounts.set(
+        mappedProduct.category,
+        (categoryProductCounts.get(mappedProduct.category) ?? 0) + 1,
+      )
       products.push(mappedProduct)
     }
   }
 
+  let categories: MappedCategory[]
+  if (input.productsRaw.length > 0) {
+    const ordered: MappedCategory[] = []
+    const addedIds = new Set<string>()
+
+    for (const canonical of CANONICAL_PHARMA_CATEGORIES) {
+      if ((categoryProductCounts.get(canonical.id) ?? 0) > 0) {
+        ordered.push(canonical)
+        addedIds.add(canonical.id)
+      }
+    }
+
+    for (const [categoryId, category] of categoryMap.entries()) {
+      if (addedIds.has(categoryId)) continue
+      if ((categoryProductCounts.get(categoryId) ?? 0) > 0) {
+        ordered.push(category)
+        addedIds.add(categoryId)
+      }
+    }
+
+    categories = ordered.length > 0 ? ordered : [...CANONICAL_PHARMA_CATEGORIES]
+  } else {
+    const filtered: MappedCategory[] = []
+    let hasSpecificNonGeneric = false
+
+    for (const [categoryId, category] of categoryMap.entries()) {
+      if (IGNORED_EMPTY_POS_CATEGORY_IDS.has(categoryId)) continue
+      const canonical = CANONICAL_CATEGORY_MAP.get(categoryId)
+      filtered.push(canonical ?? category)
+      if (!GENERIC_POS_CATEGORY_IDS.has(categoryId)) {
+        hasSpecificNonGeneric = true
+      }
+    }
+
+    categories =
+      hasSpecificNonGeneric && filtered.length > 0
+        ? filtered
+        : [...CANONICAL_PHARMA_CATEGORIES]
+  }
+
   return {
     products,
-    categories: Array.from(categoryMap.values()),
+    categories,
   }
 }

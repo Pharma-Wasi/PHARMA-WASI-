@@ -31,6 +31,8 @@ interface FunctionPayload {
   debug?: {
     priceChannel?: string
     sucursalId?: string
+    empresa?: Record<string, unknown> | null
+    categoryBreakdown?: Record<string, number>
     zeroPriceCount?: number
     firstZeroPriceRaw?: Record<string, unknown> | null
     sampleRawProducts?: Array<Record<string, unknown>>
@@ -251,7 +253,16 @@ export async function handleControlFacilitoRequest(
       inventoryQuery.id_almacen = almacenId
     }
 
-    const [categoriesRaw, productsRaw, inventoryRaw] = await Promise.all([
+    const empresaPromise = isDebug
+      ? fetchControlFacilitoJson<{ datos?: Record<string, unknown> | null }>(
+          `${baseUrl}/empresa`,
+          apiKey,
+        )
+          .then((res) => (res?.datos && typeof res.datos === 'object' ? res.datos : null))
+          .catch(() => null)
+      : Promise.resolve(null)
+
+    const [categoriesRaw, productsRaw, inventoryRaw, empresa] = await Promise.all([
       categoriesPromise,
       fetchPaginated<ControlFacilitoProductRaw>(baseUrl, '/productos', apiKey),
       fetchPaginated<ControlFacilitoInventoryRaw>(
@@ -260,6 +271,7 @@ export async function handleControlFacilitoRequest(
         apiKey,
         inventoryQuery,
       ).catch(() => [] as ControlFacilitoInventoryRaw[]),
+      empresaPromise,
     ])
 
     const { products, categories } = mapControlFacilitoCatalog({
@@ -276,6 +288,7 @@ export async function handleControlFacilitoRequest(
     if (isDebug) {
       let zeroPriceCount = 0
       let firstZeroPriceRaw: Record<string, unknown> | null = null
+      const categoryBreakdown: Record<string, number> = {}
       const productById = new Map<string, ControlFacilitoProductRaw>()
       for (const rawItem of productsRaw) {
         const key = String(rawItem.id ?? rawItem.codigo ?? '').trim()
@@ -283,6 +296,8 @@ export async function handleControlFacilitoRequest(
       }
 
       for (const mapped of products) {
+        categoryBreakdown[mapped.category] =
+          (categoryBreakdown[mapped.category] ?? 0) + 1
         if (mapped.price === 0) {
           zeroPriceCount += 1
           if (!firstZeroPriceRaw) {
@@ -297,6 +312,8 @@ export async function handleControlFacilitoRequest(
       debugPayload = {
         priceChannel,
         ...(sucursalId ? { sucursalId } : {}),
+        empresa,
+        categoryBreakdown,
         zeroPriceCount,
         firstZeroPriceRaw,
         sampleRawProducts: productsRaw.slice(0, 3).map(sanitizeProductForDebug),

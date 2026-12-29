@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'node:test'
 import { handleControlFacilitoRequest } from '../functions/control-facilito.js'
 import {
   buildStockMap,
+  inferPharmacyCategory,
   mapControlFacilitoCatalog,
   mapControlFacilitoCategory,
   mapControlFacilitoProduct,
@@ -273,6 +274,131 @@ describe('controlFacilitoMapper', () => {
     assert.equal(serialized.includes('"costo_unitario"'), false)
     assert.equal(serialized.includes('999'), false)
   })
+
+  it('clasifica automáticamente productos sin categoría real en las 6 categorías de farmacia', () => {
+    assert.equal(
+      inferPharmacyCategory({
+        nombre: 'CLOFENAC B12 FORTE',
+        descripcion: 'Vitamina B12 25.000 mg/3ml. Diclofenaco sódico 75mg/3ml.',
+        marca: 'BAGO',
+      }),
+      'medicamentos',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'CITRATO DE MAGNESIO X 60 CAPS', marca: 'ANDINA' }),
+      'vitaminas',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Vitamina C + Zinc Efervescente' }),
+      'vitaminas',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Crema Dental Triple Acción', marca: 'COLGATE' }),
+      'cuidado-personal',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Crema Clarant B3', marca: 'PONDS' }),
+      'cuidado-personal',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Protector Solar FPS 50' }),
+      'cuidado-personal',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Pañales Triple Protección', marca: 'HUGGIES' }),
+      'mama-y-bebe',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Toallitas Húmedas', marca: 'NINET' }),
+      'mama-y-bebe',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'OMEGA 3 X 90 CAPS', marca: 'TERBOL' }),
+      'nutricion',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'GLUCOSAMIN FRASCO X 350 g' }),
+      'nutricion',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'BAGOVITAL INMUNE' }),
+      'nutricion',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Suero Oral de Rehidratación' }),
+      'nutricion',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Jeringa 5 ml', marca: 'NIPRO' }),
+      'primeros-auxilios',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Alcohol 70% 250 ml' }),
+      'primeros-auxilios',
+    )
+    assert.equal(
+      inferPharmacyCategory({ nombre: 'Gasa Estéril 10x10' }),
+      'primeros-auxilios',
+    )
+  })
+
+  it('omite categorías basura vacías (UNIDAD/Otros), ordena las canónicas y preserva categorías específicas con productos', () => {
+    const withProducts = mapControlFacilitoCatalog({
+      categoriesRaw: [
+        { id: 5494, nombre: 'medicamentos' },
+        { id: 5493, nombre: 'Otros' },
+        { id: 8824, nombre: 'UNIDAD' },
+        { id: 9999, nombre: 'Equipos Médicos' },
+      ],
+      productsRaw: [
+        { id: 1, nombre: 'CLOFENAC B12 FORTE', categoria: { id: 1, nombre: null } },
+        { id: 2, nombre: 'Vitamina C + Zinc', categoria: { id: 1, nombre: null } },
+        { id: 3, nombre: 'Protector Solar FPS 50', categoria: { id: 1, nombre: null } },
+        { id: 4, nombre: 'Pañales HUGGIES', categoria: { id: 1, nombre: null } },
+        { id: 5, nombre: 'OMEGA 3', categoria: { id: 1, nombre: null } },
+        { id: 6, nombre: 'Jeringa NIPRO', categoria: { id: 1, nombre: null } },
+        { id: 7, nombre: 'Silla de ruedas', categoria: { id: 9999, nombre: 'Equipos Médicos' } },
+      ],
+      inventoryRaw: [],
+    })
+
+    assert.deepEqual(
+      withProducts.categories.map((c) => c.id),
+      [
+        'medicamentos',
+        'vitaminas',
+        'cuidado-personal',
+        'mama-y-bebe',
+        'nutricion',
+        'primeros-auxilios',
+        'equipos-medicos',
+      ],
+    )
+    assert.equal(withProducts.categories[1].name, 'Vitaminas y Defensas')
+    assert.equal(withProducts.categories[1].image, '/images/cat-vitaminas.jpg')
+
+    const onlyGenericCategories = mapControlFacilitoCatalog({
+      categoriesRaw: [
+        { id: 5494, nombre: 'medicamentos' },
+        { id: 5493, nombre: 'Otros' },
+        { id: 8824, nombre: 'UNIDAD' },
+      ],
+      productsRaw: [],
+      inventoryRaw: [],
+    })
+    assert.equal(onlyGenericCategories.categories.length, 6)
+    assert.deepEqual(
+      onlyGenericCategories.categories.map((c) => c.id),
+      [
+        'medicamentos',
+        'vitaminas',
+        'cuidado-personal',
+        'mama-y-bebe',
+        'nutricion',
+        'primeros-auxilios',
+      ],
+    )
+  })
 })
 
 describe('Netlify/Vercel Function control-facilito', () => {
@@ -301,6 +427,15 @@ describe('Netlify/Vercel Function control-facilito', () => {
 
       const reqUrl = new URL(req.url ?? '/', 'http://127.0.0.1')
       res.writeHead(200, { 'Content-Type': 'application/json' })
+
+      if (reqUrl.pathname.endsWith('/empresa')) {
+        res.end(
+          JSON.stringify({
+            datos: { id: 2322, nombre: 'Pharma-Wasi', nit: '123456789' },
+          }),
+        )
+        return
+      }
 
       if (reqUrl.pathname.endsWith('/categorias')) {
         res.end(
@@ -439,7 +574,12 @@ describe('Netlify/Vercel Function control-facilito', () => {
     const body = JSON.parse(text) as {
       products: Array<{ id: string; price: number; originalPrice?: number; stock: number }>
       categories: Array<{ id: string }>
-      debug?: { zeroPriceCount: number; firstZeroPriceRaw: { id: number } | null }
+      debug?: {
+        empresa?: { id: number; nombre: string } | null
+        categoryBreakdown?: Record<string, number>
+        zeroPriceCount: number
+        firstZeroPriceRaw: { id: number } | null
+      }
       meta: { productCount: number; categoryCount: number }
     }
     assert.equal(body.products.length, 2)
@@ -449,6 +589,15 @@ describe('Netlify/Vercel Function control-facilito', () => {
     assert.equal(body.products[0].originalPrice, 22)
     assert.equal(body.products[0].stock, 11)
     assert.equal(body.products[1].stock, 4)
+    assert.deepEqual(body.debug?.empresa, {
+      id: 2322,
+      nombre: 'Pharma-Wasi',
+      nit: '123456789',
+    })
+    assert.deepEqual(body.debug?.categoryBreakdown, {
+      medicamentos: 1,
+      'equipos-medicos': 1,
+    })
     assert.equal(body.debug?.zeroPriceCount, 1)
     assert.equal(body.debug?.firstZeroPriceRaw?.id, 2)
   })
