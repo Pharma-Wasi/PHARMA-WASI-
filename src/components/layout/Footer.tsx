@@ -5,30 +5,22 @@ import { BrandLogo } from '@/components/common/BrandLogo'
 import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { getCategories } from '@/services/product.service'
-import type { CategoryInfo } from '@/types'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
-  const [categories, setCategories] = useState<CategoryInfo[]>([])
-  const { openModal } = usePrescriptionModal()
-  const whatsappUrl = buildGeneralInquiryUrl()
+  const [categories, setCategories] = useState<any[]>([])
 
   useEffect(() => {
-    let active = true
-    getCategories()
-      .then((list) => {
-        if (active) setCategories(list)
-      })
-      .catch(() => {
-        if (active) setCategories([])
-      })
-    return () => {
-      active = false
-    }
+    getCategories().then((data) => {
+      setCategories(Array.isArray(data) ? data : [])
+    })
   }, [])
+
+  const { openModal } = usePrescriptionModal()
+  const whatsappUrl = buildGeneralInquiryUrl()
 
   return (
     <footer className="footer">
@@ -113,24 +105,16 @@ export function Footer() {
         <div className="footer__col">
           <h2 className="footer__heading">Categorías</h2>
           <ul className="footer__list">
-            {categories.length > 0 ? (
-              categories.map((category) => (
-                <li key={category.id}>
-                  <Link
-                    to={`/catalogo?categoria=${category.id}`}
-                    className="footer__link"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))
-            ) : (
-              <li>
-                <Link to="/catalogo" className="footer__link">
-                  Ver catálogo completo
+            {categories.map((category: any) => (
+              <li key={category.id ?? category.name ?? category.nombre}>
+                <Link
+                  to={`/catalogo?categoria=${category.id}`}
+                  className="footer__link"
+                >
+                  {category.name || category.nombre}
                 </Link>
               </li>
-            )}
+            ))}
           </ul>
         </div>
 
