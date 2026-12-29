@@ -9,7 +9,7 @@ import type {
 } from '../lib/controlFacilitoMapper.ts'
 
 // Pega tu clave real de Control Facilito entre las comillas simples:
-const HARDCODED_API_KEY = 'cf_live_ChNdPS8VEgBk1e4rwrkmA0CCrB4KdgFc'
+const HARDCODED_API_KEY = cf_live_ChNdPS8VEgBk1e4rwrkmA0CCrB4KdgFc
 
 const DEFAULT_BASE_URL = 'https://www.controlfacilito.com/API_REST/api/v1'
 const PAGE_LIMIT = 200
