@@ -8,6 +8,9 @@ import type {
   MappedProduct,
 } from '../lib/controlFacilitoMapper.ts'
 
+// Inserta aquí tu clave directamente
+const HARDCODED_API_KEY = 'TU_CLAVE_CF_LIVE_AQUI'
+
 const DEFAULT_BASE_URL = 'https://www.controlfacilito.com/API_REST/api/v1'
 const PAGE_LIMIT = 200
 const MAX_PAGES = 25
@@ -148,25 +151,9 @@ export async function handleControlFacilitoRequest(
   const resource = parseResource(url)
   const syncedAt = new Date().toISOString()
 
-  const apiKey = process.env.CONTROL_FACILITO_API_KEY?.trim() || ''
-  if (!apiKey) {
-    return jsonResponse(
-      {
-        products: [],
-        categories: [],
-        degraded: true,
-        error: 'Credenciales de Control Facilito no configuradas en el servidor.',
-        meta: {
-          source: 'control-facilito',
-          resource,
-          syncedAt,
-          productCount: 0,
-          categoryCount: 0,
-        },
-      },
-      503,
-    )
-  }
+  // Usa la clave fija o la variable de entorno
+  const apiKey =
+    process.env.CONTROL_FACILITO_API_KEY?.trim() || HARDCODED_API_KEY
 
   const baseUrl = normalizeBaseUrl(process.env.CONTROL_FACILITO_BASE_URL)
   const almacenId = process.env.CONTROL_FACILITO_ALMACEN_ID?.trim() || undefined
