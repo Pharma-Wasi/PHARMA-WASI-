@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -23,24 +23,60 @@ import './ProductDetailPage.css'
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams()
-  const product = useMemo(() => getProductBySlug(slug), [slug])
-  const category = useMemo(
-    () => (product ? getCategoryById(product.category) : undefined),
-    [product],
-  )
-  const relatedProducts = useMemo(
-    () => (product ? getRelatedProducts(product, 4) : []),
-    [product],
-  )
+  const [product, setProduct] = useState<any | undefined>(undefined)
+  const [category, setCategory] = useState<any | undefined>(undefined)
+  const [relatedProducts, setRelatedProducts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
   const { addItem, openDrawer, getItemQuantity } = useCart()
   const [selectedQty, setSelectedQty] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
 
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+
+    async function loadProduct() {
+      const foundProduct = await getProductBySlug(slug)
+      if (!active) return
+
+      setProduct(foundProduct)
+
+      if (foundProduct) {
+        const [foundCategory, foundRelated] = await Promise.all([
+          getCategoryById(foundProduct.category),
+          getRelatedProducts(foundProduct, 4),
+        ])
+        if (!active) return
+        setCategory(foundCategory)
+        setRelatedProducts(Array.isArray(foundRelated) ? foundRelated : [])
+      } else {
+        setCategory(undefined)
+        setRelatedProducts([])
+      }
+
+      setLoading(false)
+    }
+
+    loadProduct()
+
+    return () => {
+      active = false
+    }
+  }, [slug])
+
   useDocumentMeta({
     title: product ? product.name : 'Producto no encontrado',
     description: product?.shortDescription,
   })
+
+  if (loading) {
+    return (
+      <section className="container detail-not-found">
+        <p className="detail-not-found__text">Cargando producto...</p>
+      </section>
+    )
+  }
 
   if (!product) {
     return (
@@ -48,7 +84,7 @@ export default function ProductDetailPage() {
         <h1 className="detail-not-found__title">Producto no encontrado</h1>
         <p className="detail-not-found__text">
           Es posible que el enlace haya cambiado o que el producto ya no esté
-          disponible en nuestro catálogo de prueba.
+          disponible en nuestro catálogo.
         </p>
         <Link to="/catalogo" className="btn btn-primary">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -59,7 +95,8 @@ export default function ProductDetailPage() {
   }
 
   const quantityInCart = getItemQuantity(product.id)
-  const remainingStock = Math.max(0, product.stock - quantityInCart)
+  const stockCount = Number(product.stock ?? 0)
+  const remainingStock = Math.max(0, stockCount - quantityInCart)
   const discountPercent = getDiscountPercentage(
     product.price,
     product.originalPrice,
@@ -93,7 +130,7 @@ export default function ProductDetailPage() {
                 to={`/catalogo?categoria=${category.id}`}
                 className="breadcrumb__link"
               >
-                {category.shortName}
+                {category.shortName || category.name}
               </Link>
             </>
           )}
@@ -131,7 +168,9 @@ export default function ProductDetailPage() {
                 )}
               </span>
               {category && (
-                <span className="badge badge-neutral">{category.shortName}</span>
+                <span className="badge badge-neutral">
+                  {category.shortName || category.name}
+                </span>
               )}
               {discountPercent !== null && (
                 <span className="badge badge-discount">-{discountPercent}%</span>
@@ -144,8 +183,8 @@ export default function ProductDetailPage() {
             <div className="detail-info__meta-row">
               <span className="detail-info__rating">
                 <Star size={15} fill="currentColor" aria-hidden="true" />
-                <strong>{product.rating.toFixed(1)}</strong>
-                <span>({product.reviewCount} valoraciones)</span>
+                <strong>{Number(product.rating ?? 0).toFixed(1)}</strong>
+                <span>({product.reviewCount ?? 0} valoraciones)</span>
               </span>
               <span className="detail-info__divider" aria-hidden="true">
                 ·
@@ -166,11 +205,11 @@ export default function ProductDetailPage() {
               </div>
               <span
                 className={`detail-price-box__stock ${
-                  product.stock <= 10 ? 'detail-price-box__stock--low' : ''
+                  stockCount <= 10 ? 'detail-price-box__stock--low' : ''
                 }`}
               >
-                {product.stock > 0
-                  ? `${product.stock} unidades en stock`
+                {stockCount > 0
+                  ? `${stockCount} unidades en stock`
                   : 'Sin stock temporalmente'}
               </span>
             </div>
@@ -301,7 +340,7 @@ export default function ProductDetailPage() {
               </Link>
             </div>
             <div className="detail-related__grid">
-              {relatedProducts.map((item) => (
+              {relatedProducts.map((item: any) => (
                 <ProductCard key={item.id} product={item} />
               ))}
             </div>
