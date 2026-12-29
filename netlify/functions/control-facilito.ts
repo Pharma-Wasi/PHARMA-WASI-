@@ -8,8 +8,8 @@ import type {
   MappedProduct,
 } from '../lib/controlFacilitoMapper.ts'
 
-// Inserta aquí tu clave directamente
-const HARDCODED_API_KEY = 'TU_CLAVE_CF_LIVE_AQUI'
+// Pega tu clave real de Control Facilito entre las comillas simples:
+const HARDCODED_API_KEY = 'cf_live_ChNdPS8VEgBk1e4rwrkmA0CCrB4KdgFc" \'
 
 const DEFAULT_BASE_URL = 'https://www.controlfacilito.com/API_REST/api/v1'
 const PAGE_LIMIT = 200
@@ -28,6 +28,10 @@ interface FunctionPayload {
   categories: MappedCategory[]
   degraded?: boolean
   error?: string
+  debug?: {
+    hasCustomKey: boolean
+    keyLength: number
+  }
   meta: {
     source: 'control-facilito'
     resource: RequestedResource
@@ -80,7 +84,10 @@ async function fetchControlFacilitoJson<T>(
     })
 
     if (!response.ok) {
-      throw new Error(`Control Facilito respondió con HTTP ${response.status}.`)
+      const responseText = await response.text().catch(() => '')
+      throw new Error(
+        `HTTP ${response.status} en ${url} -> ${responseText.slice(0, 300)}`,
+      )
     }
 
     return (await response.json()) as T
@@ -151,9 +158,11 @@ export async function handleControlFacilitoRequest(
   const resource = parseResource(url)
   const syncedAt = new Date().toISOString()
 
-  // Usa la clave fija o la variable de entorno
+  const cleanHardcodedKey = HARDCODED_API_KEY.trim()
   const apiKey =
-    process.env.CONTROL_FACILITO_API_KEY?.trim() || HARDCODED_API_KEY
+    cleanHardcodedKey && cleanHardcodedKey !== 'TU_CLAVE_CF_LIVE_AQUI'
+      ? cleanHardcodedKey
+      : process.env.CONTROL_FACILITO_API_KEY?.trim() || ''
 
   const baseUrl = normalizeBaseUrl(process.env.CONTROL_FACILITO_BASE_URL)
   const almacenId = process.env.CONTROL_FACILITO_ALMACEN_ID?.trim() || undefined
@@ -234,17 +243,19 @@ export async function handleControlFacilitoRequest(
       'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
     )
   } catch (error) {
-    const safeDetail =
-      error instanceof Error && error.name === 'AbortError'
-        ? 'Tiempo de espera agotado al consultar Control Facilito.'
-        : 'No se pudo obtener datos desde Control Facilito en este momento.'
+    const realError =
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
 
     return jsonResponse(
       {
         products: [],
         categories: [],
         degraded: true,
-        error: safeDetail,
+        error: realError,
+        debug: {
+          hasCustomKey: Boolean(apiKey),
+          keyLength: apiKey.length,
+        },
         meta: {
           source: 'control-facilito',
           resource,
