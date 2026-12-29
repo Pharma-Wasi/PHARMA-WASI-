@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Clock, Globe, Mail, MapPin, MessageCircle, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
@@ -10,16 +11,13 @@ import './Footer.css'
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
-  {
-    categories.map((category: any) => (
-      <a
-        key={category.id || category.nombre}
-        href={`/categoria/${category.slug || category.id}`}
-      >
-        {category.nombre}
-      </a>
-    ))
-  }
+  const [categories, setCategories] = useState<any[]>([])
+
+  useEffect(() => {
+    getCategories().then((data) => {
+      setCategories(Array.isArray(data) ? data : [])
+    })
+  }, [])
 
   const { openModal } = usePrescriptionModal()
   const whatsappUrl = buildGeneralInquiryUrl()
@@ -107,13 +105,13 @@ export function Footer() {
         <div className="footer__col">
           <h2 className="footer__heading">Categorías</h2>
           <ul className="footer__list">
-            {categories.map((category) => (
-              <li key={category.id}>
+            {categories.map((category: any) => (
+              <li key={category.id ?? category.name ?? category.nombre}>
                 <Link
                   to={`/catalogo?categoria=${category.id}`}
                   className="footer__link"
                 >
-                  {category.name}
+                  {category.name || category.nombre}
                 </Link>
               </li>
             ))}
