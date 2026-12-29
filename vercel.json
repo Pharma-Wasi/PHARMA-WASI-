@@ -3,6 +3,10 @@
     {
       "source": "/.netlify/functions/control-facilito",
       "destination": "/api/control-facilito"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ]
 }
