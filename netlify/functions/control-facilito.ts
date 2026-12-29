@@ -1,4 +1,4 @@
-import { mapControlFacilitoCatalog } from '../lib/controlFacilitoMapper.ts'
+import { mapControlFacilitoCatalog } from '../lib/controlFacilitoMapper.js'
 import type {
   ControlFacilitoCategoryRaw,
   ControlFacilitoInventoryRaw,
@@ -6,7 +6,7 @@ import type {
   ControlFacilitoProductRaw,
   MappedCategory,
   MappedProduct,
-} from '../lib/controlFacilitoMapper.ts'
+} from '../lib/controlFacilitoMapper.js'
 
 // Pega tu clave real de Control Facilito entre las comillas simples:
 const HARDCODED_API_KEY = cf_live_ChNdPS8VEgBk1e4rwrkmA0CCrB4KdgFc
