@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
+import { PageLoader } from '@/components/common/PageLoader'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import {
@@ -18,37 +19,75 @@ import {
   getProductBySlug,
   getRelatedProducts,
 } from '@/services/product.service'
+import type { CategoryInfo, Product } from '@/types'
 import { formatCurrency, getDiscountPercentage } from '@/utils/format'
 import './ProductDetailPage.css'
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams()
-  const product = useMemo(() => getProductBySlug(slug), [slug])
-  const category = useMemo(
-    () => (product ? getCategoryById(product.category) : undefined),
-    [product],
-  )
-  const relatedProducts = useMemo(
-    () => (product ? getRelatedProducts(product, 4) : []),
-    [product],
-  )
+  const [product, setProduct] = useState<Product | undefined>(undefined)
+  const [category, setCategory] = useState<CategoryInfo | undefined>(undefined)
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
   const { addItem, openDrawer, getItemQuantity } = useCart()
   const [selectedQty, setSelectedQty] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
 
+  useEffect(() => {
+    let active = true
+
+    async function loadDetail() {
+      const found = await getProductBySlug(slug)
+      if (!active) return
+
+      if (!found) {
+        setProduct(undefined)
+        setCategory(undefined)
+        setRelatedProducts([])
+        setIsLoading(false)
+        return
+      }
+
+      const [foundCategory, related] = await Promise.all([
+        getCategoryById(found.category),
+        getRelatedProducts(found, 4),
+      ])
+
+      if (!active) return
+      setProduct(found)
+      setCategory(foundCategory)
+      setRelatedProducts(related)
+      setSelectedQty(1)
+      setIsLoading(false)
+    }
+
+    void loadDetail()
+    return () => {
+      active = false
+    }
+  }, [slug])
+
   useDocumentMeta({
-    title: product ? product.name : 'Producto no encontrado',
+    title: product
+      ? product.name
+      : isLoading
+        ? 'Cargando producto'
+        : 'Producto no encontrado',
     description: product?.shortDescription,
   })
+
+  if (isLoading) {
+    return <PageLoader />
+  }
 
   if (!product) {
     return (
       <section className="container detail-not-found">
         <h1 className="detail-not-found__title">Producto no encontrado</h1>
         <p className="detail-not-found__text">
-          Es posible que el enlace haya cambiado o que el producto ya no esté
-          disponible en nuestro catálogo de prueba.
+          Es posible que el enlace haya cambiado, que el producto ya no esté
+          disponible o que el catálogo esté temporalmente inaccesible.
         </p>
         <Link to="/catalogo" className="btn btn-primary">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -142,14 +181,18 @@ export default function ProductDetailPage() {
             <p className="detail-info__subtitle">{product.shortDescription}</p>
 
             <div className="detail-info__meta-row">
-              <span className="detail-info__rating">
-                <Star size={15} fill="currentColor" aria-hidden="true" />
-                <strong>{product.rating.toFixed(1)}</strong>
-                <span>({product.reviewCount} valoraciones)</span>
-              </span>
-              <span className="detail-info__divider" aria-hidden="true">
-                ·
-              </span>
+              {product.reviewCount > 0 && (
+                <>
+                  <span className="detail-info__rating">
+                    <Star size={15} fill="currentColor" aria-hidden="true" />
+                    <strong>{product.rating.toFixed(1)}</strong>
+                    <span>({product.reviewCount} valoraciones)</span>
+                  </span>
+                  <span className="detail-info__divider" aria-hidden="true">
+                    ·
+                  </span>
+                </>
+              )}
               <span className="detail-info__lab">{product.laboratory}</span>
             </div>
 

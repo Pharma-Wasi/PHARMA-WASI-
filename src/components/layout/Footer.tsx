@@ -1,18 +1,34 @@
+import { useEffect, useState } from 'react'
 import { Clock, Globe, Mail, MapPin, MessageCircle, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { getCategories } from '@/services/product.service'
+import type { CategoryInfo } from '@/types'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
-  const categories = getCategories()
+  const [categories, setCategories] = useState<CategoryInfo[]>([])
   const { openModal } = usePrescriptionModal()
   const whatsappUrl = buildGeneralInquiryUrl()
+
+  useEffect(() => {
+    let active = true
+    getCategories()
+      .then((list) => {
+        if (active) setCategories(list)
+      })
+      .catch(() => {
+        if (active) setCategories([])
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <footer className="footer">
@@ -97,16 +113,24 @@ export function Footer() {
         <div className="footer__col">
           <h2 className="footer__heading">Categorías</h2>
           <ul className="footer__list">
-            {categories.map((category) => (
-              <li key={category.id}>
-                <Link
-                  to={`/catalogo?categoria=${category.id}`}
-                  className="footer__link"
-                >
-                  {category.name}
+            {categories.length > 0 ? (
+              categories.map((category) => (
+                <li key={category.id}>
+                  <Link
+                    to={`/catalogo?categoria=${category.id}`}
+                    className="footer__link"
+                  >
+                    {category.name}
+                  </Link>
+                </li>
+              ))
+            ) : (
+              <li>
+                <Link to="/catalogo" className="footer__link">
+                  Ver catálogo completo
                 </Link>
               </li>
-            ))}
+            )}
           </ul>
         </div>
 

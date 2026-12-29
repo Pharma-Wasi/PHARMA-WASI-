@@ -145,6 +145,16 @@
   line-height: 1.25;
 }
 
+.category-showcase__status {
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
 @media (min-width: 640px) {
   .category-showcase__grid {
     grid-template-columns: repeat(3, 1fr);

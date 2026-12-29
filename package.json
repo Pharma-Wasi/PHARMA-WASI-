@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint",
+    "test": "node --test netlify/tests/*.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

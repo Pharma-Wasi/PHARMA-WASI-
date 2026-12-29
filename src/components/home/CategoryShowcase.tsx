@@ -3,36 +3,34 @@ import { Link } from 'react-router-dom'
 import type { CategoryInfo, ProductCategoryId } from '@/types'
 import './CategoryShowcase.css'
 
-export type ShowcasePill =
-  | 'all'
-  | 'medicamentos'
-  | 'vitaminas'
-  | 'cuidado-personal'
-  | 'ofertas'
+export type ShowcasePill = 'all' | 'ofertas' | ProductCategoryId
 
 interface CategoryShowcaseProps {
   categories: CategoryInfo[]
   selectedCategory: ProductCategoryId | 'all'
   onlyOffers: boolean
+  isLoading?: boolean
   onSelectPill: (pill: ShowcasePill) => void
   onSelectCategory: (category: ProductCategoryId) => void
 }
-
-const FILTER_PILLS: ReadonlyArray<{ id: ShowcasePill; label: string }> = [
-  { id: 'all', label: 'Todos' },
-  { id: 'medicamentos', label: 'Medicamentos' },
-  { id: 'vitaminas', label: 'Vitaminas' },
-  { id: 'cuidado-personal', label: 'Cuidado Personal' },
-  { id: 'ofertas', label: 'Ofertas' },
-]
 
 export function CategoryShowcase({
   categories,
   selectedCategory,
   onlyOffers,
+  isLoading = false,
   onSelectPill,
   onSelectCategory,
 }: CategoryShowcaseProps) {
+  const quickPills: Array<{ id: ShowcasePill; label: string }> = [
+    { id: 'all', label: 'Todos' },
+    ...categories.slice(0, 3).map((category) => ({
+      id: category.id as ShowcasePill,
+      label: category.shortName,
+    })),
+    { id: 'ofertas', label: 'Ofertas' },
+  ]
+
   function isPillActive(id: ShowcasePill): boolean {
     if (id === 'ofertas') return onlyOffers
     if (id === 'all') return !onlyOffers && selectedCategory === 'all'
@@ -59,7 +57,7 @@ export function CategoryShowcase({
               role="group"
               aria-label="Filtros rápidos de categoría"
             >
-              {FILTER_PILLS.map((pill) => {
+              {quickPills.map((pill) => {
                 const active = isPillActive(pill.id)
                 return (
                   <button
@@ -85,34 +83,44 @@ export function CategoryShowcase({
           </Link>
         </div>
 
-        <div className="category-showcase__grid">
-          {categories.map((category) => {
-            const isActive = !onlyOffers && selectedCategory === category.id
-            return (
-              <button
-                key={category.id}
-                type="button"
-                id={`home-cat-card-${category.id}`}
-                className={`showcase-card ${
-                  isActive ? 'showcase-card--active' : ''
-                }`}
-                aria-pressed={isActive}
-                onClick={() => onSelectCategory(category.id)}
-              >
-                <span className="showcase-card__media">
-                  <img
-                    src={category.image}
-                    alt={category.name}
-                    className="showcase-card__image"
-                    width={512}
-                    height={512}
-                  />
-                </span>
-                <span className="showcase-card__title">{category.name}</span>
-              </button>
-            )
-          })}
-        </div>
+        {isLoading ? (
+          <div className="category-showcase__status" role="status">
+            Cargando categorías…
+          </div>
+        ) : categories.length > 0 ? (
+          <div className="category-showcase__grid">
+            {categories.map((category) => {
+              const isActive = !onlyOffers && selectedCategory === category.id
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  id={`home-cat-card-${category.id}`}
+                  className={`showcase-card ${
+                    isActive ? 'showcase-card--active' : ''
+                  }`}
+                  aria-pressed={isActive}
+                  onClick={() => onSelectCategory(category.id)}
+                >
+                  <span className="showcase-card__media">
+                    <img
+                      src={category.image}
+                      alt={category.name}
+                      className="showcase-card__image"
+                      width={512}
+                      height={512}
+                    />
+                  </span>
+                  <span className="showcase-card__title">{category.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="category-showcase__status" role="status">
+            Aún no hay categorías disponibles para mostrar.
+          </div>
+        )}
       </div>
     </section>
   )

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ProductCatalog } from '@/components/catalog/ProductCatalog'
+import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
-import { getAllProducts, getCategories } from '@/services/product.service'
-import { PRODUCT_CATEGORY_IDS } from '@/types'
 import type {
   PrescriptionFilter,
   ProductCategoryId,
@@ -13,10 +12,9 @@ import type {
 import './CatalogPage.css'
 
 function parseCategoryParam(raw: string | null): ProductCategoryId | 'all' {
-  if (!raw) return 'all'
-  return PRODUCT_CATEGORY_IDS.includes(raw as ProductCategoryId)
-    ? (raw as ProductCategoryId)
-    : 'all'
+  const trimmed = raw?.trim().toLowerCase()
+  if (!trimmed) return 'all'
+  return trimmed
 }
 
 export default function CatalogPage() {
@@ -30,8 +28,7 @@ export default function CatalogPage() {
   const [prescription, setPrescription] = useState<PrescriptionFilter>('all')
   const [sort, setSort] = useState<ProductSortOption>('featured')
 
-  const products = useMemo(() => getAllProducts(), [])
-  const categories = useMemo(() => getCategories(), [])
+  const { products, categories, isLoading, reload } = useCatalogData()
 
   const filters: ProductFilterState = useMemo(
     () => ({
@@ -89,6 +86,8 @@ export default function CatalogPage() {
           products={products}
           categories={categories}
           filters={filters}
+          isLoading={isLoading}
+          onRetry={reload}
           onFiltersChange={handleFiltersChange}
           onResetFilters={handleResetFilters}
         />

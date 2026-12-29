@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, RotateCcw } from 'lucide-react'
+import { ArrowRight, MessageCircle, RefreshCw, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { HeroSection } from '@/components/hero/HeroSection'
@@ -7,10 +7,11 @@ import { CategoryShowcase } from '@/components/home/CategoryShowcase'
 import type { ShowcasePill } from '@/components/home/CategoryShowcase'
 import { QuickActions } from '@/components/home/QuickActions'
 import { APP_CONFIG } from '@/config/app.config'
+import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useProductCatalog } from '@/hooks/useProductCatalog'
-import { getAllProducts, getCategories } from '@/services/product.service'
 import type { ProductCategoryId, ProductFilterState } from '@/types'
+import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './HomePage.css'
 
 export default function HomePage() {
@@ -20,8 +21,7 @@ export default function HomePage() {
       'Farmacia Pharma-Wasi en Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad. Pide medicamentos, vitaminas, cuidado personal y cotiza tu receta médica por WhatsApp.',
   })
 
-  const categories = useMemo(() => getCategories(), [])
-  const products = useMemo(() => getAllProducts(), [])
+  const { products, categories, isLoading, reload } = useCatalogData()
 
   const [filters, setFilters] = useState<ProductFilterState>({
     query: '',
@@ -34,6 +34,7 @@ export default function HomePage() {
   const { filteredProducts, hasActiveFilters } = useProductCatalog(
     products,
     filters,
+    categories,
   )
 
   function scrollToProducts() {
@@ -106,6 +107,8 @@ export default function HomePage() {
     return 'Productos Destacados'
   }, [filters, categories])
 
+  const whatsappUrl = buildGeneralInquiryUrl('disponibilidad y precios')
+
   return (
     <>
       <HeroSection
@@ -119,6 +122,7 @@ export default function HomePage() {
         categories={categories}
         selectedCategory={filters.category}
         onlyOffers={Boolean(filters.onlyOffers)}
+        isLoading={isLoading}
         onSelectPill={handleSelectPill}
         onSelectCategory={handleSelectCategory}
       />
@@ -134,10 +138,12 @@ export default function HomePage() {
               <h2 id="featured-heading" className="home-products__title">
                 {activeCategoryName}
               </h2>
-              <span className="home-products__count" aria-live="polite">
-                {filteredProducts.length}{' '}
-                {filteredProducts.length === 1 ? 'producto' : 'productos'}
-              </span>
+              {!isLoading && (
+                <span className="home-products__count" aria-live="polite">
+                  {filteredProducts.length}{' '}
+                  {filteredProducts.length === 1 ? 'producto' : 'productos'}
+                </span>
+              )}
             </div>
 
             <div className="home-products__actions">
@@ -159,7 +165,42 @@ export default function HomePage() {
             </div>
           </div>
 
-          {filteredProducts.length > 0 ? (
+          {isLoading ? (
+            <div className="home-products__loading" role="status" aria-live="polite">
+              Cargando catálogo en línea de Pharma-Wasi…
+            </div>
+          ) : products.length === 0 ? (
+            <div className="home-products__empty" role="status">
+              <p className="home-products__empty-title">
+                Catálogo temporalmente no disponible
+              </p>
+              <p className="home-products__empty-text">
+                No pudimos obtener los productos desde nuestro punto de venta en
+                este momento. Puedes reintentar o consultar directamente con un
+                farmacéutico por WhatsApp.
+              </p>
+              <div className="home-products__empty-actions">
+                <button
+                  type="button"
+                  id="home-retry-catalog-btn"
+                  className="btn btn-primary btn-sm"
+                  onClick={reload}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  Reintentar
+                </button>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-whatsapp btn-sm"
+                >
+                  <MessageCircle size={14} aria-hidden="true" />
+                  Consultar por WhatsApp
+                </a>
+              </div>
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="home-products__grid">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
@@ -171,8 +212,8 @@ export default function HomePage() {
                 No encontramos productos para esa búsqueda.
               </p>
               <p className="home-products__empty-text">
-                Intenta con términos como «Paracetamol», «Vitaminas» o «Pañales»,
-                o limpia el filtro para ver los 12 productos disponibles.
+                Intenta con otro término o limpia el filtro para ver todos los
+                productos disponibles.
               </p>
               <button
                 type="button"

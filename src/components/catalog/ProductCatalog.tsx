@@ -1,4 +1,12 @@
-import { RotateCcw, Search, SlidersHorizontal, Tag, X } from 'lucide-react'
+import {
+  MessageCircle,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Tag,
+  X,
+} from 'lucide-react'
 import { useProductCatalog } from '@/hooks/useProductCatalog'
 import type {
   CategoryInfo,
@@ -8,6 +16,7 @@ import type {
   ProductFilterState,
   ProductSortOption,
 } from '@/types'
+import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import { CategoryBar } from './CategoryBar'
 import { ProductCard } from './ProductCard'
 import './ProductCatalog.css'
@@ -16,6 +25,8 @@ interface ProductCatalogProps {
   products: Product[]
   categories: CategoryInfo[]
   filters: ProductFilterState
+  isLoading?: boolean
+  onRetry?: () => void
   onFiltersChange: (next: ProductFilterState) => void
   onResetFilters: () => void
 }
@@ -33,12 +44,15 @@ export function ProductCatalog({
   products,
   categories,
   filters,
+  isLoading = false,
+  onRetry,
   onFiltersChange,
   onResetFilters,
 }: ProductCatalogProps) {
   const { filteredProducts, categoryCounts, hasActiveFilters } = useProductCatalog(
     products,
     filters,
+    categories,
   )
 
   function updateField<K extends keyof ProductFilterState>(
@@ -47,6 +61,8 @@ export function ProductCatalog({
   ) {
     onFiltersChange({ ...filters, [key]: value })
   }
+
+  const whatsappUrl = buildGeneralInquiryUrl('consulta de catálogo')
 
   return (
     <div className="catalog">
@@ -62,7 +78,7 @@ export function ProductCatalog({
               id="catalog-search-input"
               type="search"
               className="field-input catalog__search-input"
-              placeholder="Buscar medicamento o activo…"
+              placeholder="Buscar medicamento, código o activo…"
               value={filters.query}
               onChange={(event) => updateField('query', event.target.value)}
               aria-label="Buscar en el catálogo de Pharma-Wasi"
@@ -155,12 +171,14 @@ export function ProductCatalog({
           </div>
 
           <div className="catalog__summary-bar">
-            <p className="catalog__count" aria-live="polite">
-              <strong>{filteredProducts.length}</strong>{' '}
-              {filteredProducts.length === 1
-                ? 'producto encontrado'
-                : 'productos encontrados'}
-            </p>
+            {!isLoading && (
+              <p className="catalog__count" aria-live="polite">
+                <strong>{filteredProducts.length}</strong>{' '}
+                {filteredProducts.length === 1
+                  ? 'producto encontrado'
+                  : 'productos encontrados'}
+              </p>
+            )}
             {hasActiveFilters && (
               <button
                 type="button"
@@ -176,7 +194,46 @@ export function ProductCatalog({
         </div>
       </div>
 
-      {filteredProducts.length > 0 ? (
+      {isLoading ? (
+        <div className="catalog__empty" role="status" aria-live="polite">
+          <h2 className="catalog__empty-title">Cargando catálogo…</h2>
+          <p className="catalog__empty-text">
+            Consultando productos y stock actualizado desde Control Facilito.
+          </p>
+        </div>
+      ) : products.length === 0 ? (
+        <div className="catalog__empty" role="status">
+          <h2 className="catalog__empty-title">
+            No pudimos cargar los productos en este momento
+          </h2>
+          <p className="catalog__empty-text">
+            Verifica tu conexión o vuelve a intentarlo en unos segundos. También
+            podemos cotizar tu pedido directamente por WhatsApp.
+          </p>
+          <div className="catalog__empty-actions">
+            {onRetry && (
+              <button
+                type="button"
+                id="catalog-retry-btn"
+                className="btn btn-primary"
+                onClick={onRetry}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                Reintentar
+              </button>
+            )}
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-whatsapp"
+            >
+              <MessageCircle size={15} aria-hidden="true" />
+              Pedir por WhatsApp
+            </a>
+          </div>
+        </div>
+      ) : filteredProducts.length > 0 ? (
         <div className="catalog__grid">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
@@ -188,8 +245,8 @@ export function ProductCatalog({
             No encontramos productos con esos filtros
           </h2>
           <p className="catalog__empty-text">
-            Prueba con otro término, como «paracetamol», «vitaminas» o «pañales»,
-            o restablece los filtros para ver todo el catálogo disponible.
+            Prueba con otro término, como nombre, código o principio activo, o
+            restablece los filtros para ver todo el catálogo disponible.
           </p>
           <button
             type="button"

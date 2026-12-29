@@ -7,7 +7,13 @@ export const PRODUCT_CATEGORY_IDS = [
   'primeros-auxilios',
 ] as const
 
-export type ProductCategoryId = (typeof PRODUCT_CATEGORY_IDS)[number]
+export type CanonicalCategoryId = (typeof PRODUCT_CATEGORY_IDS)[number]
+
+/**
+ * Permite tanto las categorías base de Pharma-Wasi como cualquier categoría
+ * dinámica devuelta por Control Facilito.
+ */
+export type ProductCategoryId = string
 
 export interface CategoryInfo {
   id: ProductCategoryId
@@ -20,11 +26,14 @@ export interface CategoryInfo {
 export interface Product {
   id: string
   slug: string
+  code?: string
+  barcode?: string
   name: string
   activeIngredient: string
   category: ProductCategoryId
   laboratory: string
   presentation: string
+  unit?: string
   price: number
   originalPrice?: number
   stock: number

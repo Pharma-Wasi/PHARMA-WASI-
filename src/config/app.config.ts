@@ -24,6 +24,9 @@ export const APP_CONFIG = {
     import.meta.env.VITE_APP_SLOGAN?.trim() ||
     'La salud de tu hogar es nuestra prioridad',
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL?.trim() || '',
+  catalogEndpoint:
+    import.meta.env.VITE_CATALOG_API_URL?.trim() ||
+    '/.netlify/functions/control-facilito',
   currencySymbol: import.meta.env.VITE_CURRENCY_SYMBOL?.trim() || 'Bs.',
   freeShippingThreshold: parsePositiveNumber(
     import.meta.env.VITE_FREE_SHIPPING_THRESHOLD,

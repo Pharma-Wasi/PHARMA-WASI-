@@ -1,16 +1,12 @@
 import { useMemo } from 'react'
-import { CATEGORIES } from '@/data'
 import type {
+  CategoryInfo,
   Product,
   ProductCategoryId,
   ProductFilterState,
   ProductSortOption,
 } from '@/types'
 import { normalizeSearchText } from '@/utils/format'
-
-const CATEGORY_LABEL_MAP = new Map<ProductCategoryId, string>(
-  CATEGORIES.map((category) => [category.id, `${category.name} ${category.shortName}`]),
-)
 
 function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
   const copy = [...items]
@@ -32,7 +28,19 @@ function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
 export function useProductCatalog(
   products: Product[],
   filters: ProductFilterState,
+  categories: CategoryInfo[] = [],
 ) {
+  const categoryLabelMap = useMemo(
+    () =>
+      new Map<ProductCategoryId, string>(
+        categories.map((category) => [
+          category.id,
+          `${category.name} ${category.shortName}`,
+        ]),
+      ),
+    [categories],
+  )
+
   const categoryCounts = useMemo(() => {
     const counts = new Map<ProductCategoryId | 'all', number>()
     counts.set('all', products.length)
@@ -73,10 +81,12 @@ export function useProductCatalog(
         const prescriptionTerms = product.requiresPrescription
           ? 'con receta medica prescripcion rx'
           : 'venta libre otc'
-        const categoryTerms = CATEGORY_LABEL_MAP.get(product.category) ?? ''
+        const categoryTerms = categoryLabelMap.get(product.category) ?? product.category
         const searchable = normalizeSearchText(
           [
             product.name,
+            product.code ?? '',
+            product.barcode ?? '',
             product.activeIngredient,
             product.laboratory,
             product.shortDescription,
@@ -95,6 +105,7 @@ export function useProductCatalog(
     return sortProducts(matched, filters.sort)
   }, [
     products,
+    categoryLabelMap,
     filters.query,
     filters.category,
     filters.prescription,
