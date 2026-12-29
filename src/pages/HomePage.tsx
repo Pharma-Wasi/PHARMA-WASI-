@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { ProductCard } from '@/components/catalog/ProductCard';
-import { HeroSection } from '@/components/home/HeroSection';
+import { HeroSection } from '@/components/hero/HeroSection';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { QuickActions } from '@/components/home/QuickActions';
 import { APP_CONFIG } from '@/config/app.config';
