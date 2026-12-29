@@ -11,6 +11,28 @@ export interface ControlFacilitoCategoryRaw {
   prioridad?: number | null
 }
 
+export interface ControlFacilitoSubcategoryRaw {
+  id?: number | string | null
+  nombre?: string | null
+}
+
+export interface ControlFacilitoPriceEntryRaw {
+  nombre?: string | null
+  tipo?: string | null
+  tipo_precio?: string | null
+  lista?: string | null
+  etiqueta?: string | null
+  descripcion?: string | null
+  id_sucursal?: number | string | null
+  sucursal_id?: number | string | null
+  sucursal?: string | number | null
+  precio?: number | string | null
+  monto?: number | string | null
+  valor?: number | string | null
+  precio_venta?: number | string | null
+  precio_contado?: number | string | null
+}
+
 export interface ControlFacilitoUnitRaw {
   id?: number | string | null
   nombre?: string | null
@@ -32,22 +54,39 @@ export interface ControlFacilitoProductRaw {
   descripcion?: string | null
   categoria?: ControlFacilitoCategoryRaw | null
   id_categoria?: number | string | null
+  subcategoria?: string | ControlFacilitoSubcategoryRaw | null
+  id_subcategoria?: number | string | null
   unidad?: ControlFacilitoUnitRaw | null
+  id_sucursal?: number | string | null
+  sucursal_id?: number | string | null
   costo?: number | string | null
+  costo_unitario?: number | string | null
   precio_menor?: number | string | null
   precio_mayor?: number | string | null
   precio_mall?: number | string | null
   precio_autoservicio?: number | string | null
+  precio_contado?: number | string | null
+  precio_api?: number | string | null
   precio?: number | string | null
   precio_venta?: number | string | null
+  precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
+  listas_precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
+  precios_sucursal?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
+  precios_venta?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
+  tipos_precio?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
   inventariable?: boolean | null
+  cantidad?: number | string | null
   cantidad_minima?: number | string | null
   unidades_por_paquete?: number | string | null
   marca?: string | null
   modelo?: string | null
   origen?: string | null
   tamano?: string | null
+  fecha_vencimiento?: string | null
+  vencimiento?: string | null
+  fechaVencimiento?: string | null
   fotos?: ReadonlyArray<string | null | undefined> | null
+  url_externa?: string | null
   foto?: string | null
   imagen?: string | null
   canales?: ControlFacilitoChannelsRaw | null
@@ -97,6 +136,12 @@ export interface MappedProduct {
   name: string
   activeIngredient: string
   category: string
+  brand?: string
+  subcategory?: string
+  subcategoryId?: string
+  model?: string
+  expirationDate?: string
+  trackInventory?: boolean
   laboratory: string
   presentation: string
   unit?: string
@@ -114,12 +159,31 @@ export interface MappedProduct {
   image: string
 }
 
+export interface ResolvePricingOptions {
+  preferredChannel?: PriceChannel
+  sucursalId?: string
+}
+
+export interface ResolvedPricing {
+  price: number
+  originalPrice?: number
+  source: string
+}
+
 const VALID_PRICE_CHANNELS: ReadonlySet<string> = new Set<PriceChannel>([
   'precio_mall',
   'precio_menor',
   'precio_mayor',
   'precio_autoservicio',
 ])
+
+const PRICE_LIST_KEYS = [
+  'precios',
+  'listas_precios',
+  'precios_sucursal',
+  'precios_venta',
+  'tipos_precio',
+] as const
 
 const FALLBACK_IMAGES: Record<string, string> = {
   medicamentos: '/images/cat-medicamentos.jpg',
@@ -141,6 +205,19 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+function cleanOptionalText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (!trimmed || trimmed === '0') return undefined
+  return trimmed
+}
+
+function cleanExpirationDate(value: unknown): string | undefined {
+  const cleaned = cleanOptionalText(value)
+  if (!cleaned || cleaned.startsWith('0000-00-00')) return undefined
+  return cleaned
+}
+
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string') {
@@ -150,6 +227,52 @@ function toFiniteNumber(value: unknown): number | null {
     return Number.isFinite(parsed) ? parsed : null
   }
   return null
+}
+
+export function parsePriceNumber(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null
+  }
+  if (typeof value !== 'string') {
+    return null
+  }
+
+  let cleaned = value
+    .trim()
+    .replace(/^(?:bs\.?|bob|\$)\s*/i, '')
+    .replace(/\s+/g, '')
+
+  if (!cleaned || !/^-?[\d.,]+$/.test(cleaned)) {
+    return null
+  }
+
+  const hasComma = cleaned.includes(',')
+  const hasDot = cleaned.includes('.')
+
+  if (hasComma && hasDot) {
+    if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+      cleaned = cleaned.replaceAll('.', '').replace(',', '.')
+    } else {
+      cleaned = cleaned.replaceAll(',', '')
+    }
+  } else if (hasComma) {
+    const commaCount = (cleaned.match(/,/g) ?? []).length
+    if (commaCount === 1 || /,\d{1,2}$/.test(cleaned)) {
+      const lastComma = cleaned.lastIndexOf(',')
+      cleaned = `${cleaned.slice(0, lastComma).replaceAll(',', '')}.${cleaned.slice(lastComma + 1)}`
+    } else {
+      cleaned = cleaned.replaceAll(',', '')
+    }
+  }
+
+  const parsed = Number(cleaned)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function toPositivePrice(value: unknown): number | null {
+  const parsed = parsePriceNumber(value)
+  if (parsed === null || parsed <= 0) return null
+  return parsed
 }
 
 function sanitizeHttpUrl(value: unknown): string | undefined {
@@ -170,6 +293,9 @@ function formatReadableName(rawName: string): string {
       .replace(/(^|\s|-)([a-záéíóúüñ])/g, (_match, prefix: string, ch: string) => {
         return `${prefix}${ch.toUpperCase()}`
       })
+  }
+  if (trimmed === trimmed.toLowerCase()) {
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
   }
   return trimmed
 }
@@ -305,58 +431,182 @@ function resolvePriceChannel(rawChannel?: string): PriceChannel {
   if (VALID_PRICE_CHANNELS.has(normalized)) {
     return normalized as PriceChannel
   }
-  return 'precio_mall'
+  return 'precio_menor'
 }
 
-function resolvePricing(
+function getPriceEntryLabel(entry: ControlFacilitoPriceEntryRaw): string {
+  const rawLabel =
+    entry.nombre ??
+    entry.tipo ??
+    entry.tipo_precio ??
+    entry.lista ??
+    entry.etiqueta ??
+    entry.descripcion ??
+    ''
+  return typeof rawLabel === 'string' ? stripAccents(rawLabel).toLowerCase() : ''
+}
+
+function getPriceEntryAmount(entry: ControlFacilitoPriceEntryRaw): number | null {
+  return (
+    toPositivePrice(entry.precio_contado) ??
+    toPositivePrice(entry.precio_venta) ??
+    toPositivePrice(entry.precio) ??
+    toPositivePrice(entry.monto) ??
+    toPositivePrice(entry.valor)
+  )
+}
+
+function entryMatchesBranch(
+  entry: ControlFacilitoPriceEntryRaw,
+  targetBranch: string,
+): boolean {
+  const rawBranch = entry.id_sucursal ?? entry.sucursal_id ?? entry.sucursal
+  if (rawBranch === undefined || rawBranch === null) return false
+  return String(rawBranch).trim() === targetBranch
+}
+
+/**
+ * Resuelve el precio público de venta priorizando siempre la lista/campo "Contado"
+ * y descartando ceros, nulos, vacíos o el costo de compra (`costo`/`costo_unitario`).
+ */
+export function resolvePricing(
   raw: ControlFacilitoProductRaw,
-  preferredChannel: PriceChannel,
-): { price: number; originalPrice?: number } {
-  const channelOrder: PriceChannel[] = [
-    preferredChannel,
-    'precio_menor',
-    'precio_mall',
-    'precio_autoservicio',
-    'precio_mayor',
-  ]
+  options: ResolvePricingOptions = {},
+): ResolvedPricing {
+  const preferredChannel = options.preferredChannel ?? 'precio_menor'
+  const targetBranch = options.sucursalId?.trim() || ''
 
-  let price = 0
-  let usedChannel: PriceChannel | null = null
+  // Regla 1: Buscar "Contado" (sin distinguir mayúsculas/acentos) en listas de precios
+  let anyContadoPrice: number | null = null
+  for (const listKey of PRICE_LIST_KEYS) {
+    const list = raw[listKey]
+    if (!Array.isArray(list)) continue
 
-  for (const channel of channelOrder) {
-    const candidate = toFiniteNumber(raw[channel])
-    if (candidate !== null && candidate > 0) {
-      price = candidate
-      usedChannel = channel
-      break
+    for (const entry of list) {
+      if (!entry || typeof entry !== 'object') continue
+      if (!getPriceEntryLabel(entry).includes('contado')) continue
+
+      const amount = getPriceEntryAmount(entry)
+      if (amount === null) continue
+
+      if (targetBranch && entryMatchesBranch(entry, targetBranch)) {
+        return { price: amount, source: `${listKey}:contado:sucursal` }
+      }
+      if (anyContadoPrice === null) {
+        anyContadoPrice = amount
+      }
     }
   }
 
-  if (price === 0) {
-    const fallback =
-      toFiniteNumber(raw.precio) ?? toFiniteNumber(raw.precio_venta) ?? 0
-    price = Math.max(0, fallback)
+  if (anyContadoPrice !== null) {
+    return { price: anyContadoPrice, source: 'contado:lista' }
   }
 
-  const retailPrice = toFiniteNumber(raw.precio_menor)
-  const originalPrice =
-    usedChannel === 'precio_mall' &&
-    retailPrice !== null &&
-    retailPrice > price &&
-    price > 0
-      ? retailPrice
-      : undefined
+  // Regla 2: Propiedades directas de venta / Contado / API
+  const directCandidates: ReadonlyArray<{ source: string; value: unknown }> = [
+    { source: 'precio_contado', value: raw.precio_contado },
+    { source: 'precio_venta', value: raw.precio_venta },
+    { source: 'precio_api', value: raw.precio_api },
+  ]
+  for (const candidate of directCandidates) {
+    const amount = toPositivePrice(candidate.value)
+    if (amount !== null) {
+      return { price: amount, source: candidate.source }
+    }
+  }
 
-  return { price, originalPrice }
+  // Regla 3: Respaldo por canales de venta de Control Facilito v1
+  const channelOrder: PriceChannel[] = Array.from(
+    new Set<PriceChannel>([
+      preferredChannel,
+      'precio_menor',
+      'precio_mall',
+      'precio_autoservicio',
+      'precio_mayor',
+    ]),
+  )
+
+  for (const channel of channelOrder) {
+    const candidate = toPositivePrice(raw[channel])
+    if (candidate === null) continue
+
+    // Control Facilito suele inicializar precio_mall en 1 cuando la tienda virtual está inactiva
+    if (
+      channel === 'precio_mall' &&
+      preferredChannel !== 'precio_mall' &&
+      raw.canales?.tienda_virtual !== true &&
+      candidate === 1
+    ) {
+      continue
+    }
+
+    const retailPrice = toPositivePrice(raw.precio_menor)
+    const originalPrice =
+      channel === 'precio_mall' &&
+      retailPrice !== null &&
+      retailPrice > candidate
+        ? retailPrice
+        : undefined
+
+    return {
+      price: candidate,
+      ...(originalPrice !== undefined ? { originalPrice } : {}),
+      source: channel,
+    }
+  }
+
+  const genericPrice = toPositivePrice(raw.precio)
+  if (genericPrice !== null) {
+    return { price: genericPrice, source: 'precio' }
+  }
+
+  // Regla 4: Nunca usar `costo` ni `costo_unitario` como precio de venta al público
+  return { price: 0, source: 'none' }
+}
+
+/**
+ * Devuelve únicamente campos de precio y sucursal seguros para diagnóstico,
+ * excluyendo explícitamente `costo` y `costo_unitario`.
+ */
+export function extractSafeRawPricingSnapshot(
+  raw: ControlFacilitoProductRaw,
+): Record<string, unknown> {
+  const safeKeys: ReadonlyArray<keyof ControlFacilitoProductRaw> = [
+    'id',
+    'codigo',
+    'nombre',
+    'id_sucursal',
+    'sucursal_id',
+    'precio_contado',
+    'precio_venta',
+    'precio_api',
+    'precio_menor',
+    'precio_mayor',
+    'precio_mall',
+    'precio_autoservicio',
+    'precio',
+    'precios',
+    'listas_precios',
+    'precios_sucursal',
+    'precios_venta',
+    'tipos_precio',
+    'canales',
+  ]
+
+  const snapshot: Record<string, unknown> = {}
+  for (const key of safeKeys) {
+    if (raw[key] !== undefined) {
+      snapshot[key] = raw[key]
+    }
+  }
+  return snapshot
 }
 
 function resolvePresentation(raw: ControlFacilitoProductRaw): string {
   const parts: string[] = []
-  const size = typeof raw.tamano === 'string' ? raw.tamano.trim() : ''
-  const unitName =
-    typeof raw.unidad?.nombre === 'string' ? raw.unidad.nombre.trim() : ''
-  const unitSymbol =
-    typeof raw.unidad?.simbolo === 'string' ? raw.unidad.simbolo.trim() : ''
+  const size = cleanOptionalText(raw.tamano)
+  const unitName = cleanOptionalText(raw.unidad?.nombre)
+  const unitSymbol = cleanOptionalText(raw.unidad?.simbolo)
   const packUnits = toFiniteNumber(raw.unidades_por_paquete)
 
   if (unitName) {
@@ -388,10 +638,44 @@ function resolveProductImage(
   }
 
   return (
+    sanitizeHttpUrl(raw.url_externa) ??
     sanitizeHttpUrl(raw.foto) ??
     sanitizeHttpUrl(raw.imagen) ??
     getFallbackCategoryImage(categoryId)
   )
+}
+
+function resolveSubcategory(raw: ControlFacilitoProductRaw): {
+  subcategory?: string
+  subcategoryId?: string
+} {
+  if (typeof raw.subcategoria === 'string') {
+    const label = cleanOptionalText(raw.subcategoria)
+    const id =
+      raw.id_subcategoria !== undefined && raw.id_subcategoria !== null
+        ? cleanOptionalText(String(raw.id_subcategoria))
+        : undefined
+    return { subcategory: label, subcategoryId: id }
+  }
+
+  if (raw.subcategoria && typeof raw.subcategoria === 'object') {
+    const label = cleanOptionalText(raw.subcategoria.nombre)
+    const nestedId =
+      raw.subcategoria.id !== undefined && raw.subcategoria.id !== null
+        ? cleanOptionalText(String(raw.subcategoria.id))
+        : undefined
+    const fallbackId =
+      raw.id_subcategoria !== undefined && raw.id_subcategoria !== null
+        ? cleanOptionalText(String(raw.id_subcategoria))
+        : undefined
+    return { subcategory: label, subcategoryId: nestedId ?? fallbackId }
+  }
+
+  if (raw.id_subcategoria !== undefined && raw.id_subcategoria !== null) {
+    return { subcategoryId: cleanOptionalText(String(raw.id_subcategoria)) }
+  }
+
+  return {}
 }
 
 export function mapControlFacilitoProduct(
@@ -399,6 +683,8 @@ export function mapControlFacilitoProduct(
   stockMap: Map<string, number>,
   categoryMap: Map<string, MappedCategory>,
   priceChannel?: string,
+  rawCategoryIdMap?: Map<string, string>,
+  sucursalId?: string,
 ): MappedProduct | null {
   const rawName = typeof raw.nombre === 'string' ? raw.nombre.trim() : ''
   const rawId = raw.id ?? raw.codigo
@@ -407,14 +693,28 @@ export function mapControlFacilitoProduct(
   const id = String(rawId).trim()
   if (!id) return null
 
-  const rawCategoryName = raw.categoria?.nombre ?? undefined
+  const rawCategoryName =
+    typeof raw.categoria?.nombre === 'string' ? raw.categoria.nombre.trim() : ''
   const rawCategoryId = raw.categoria?.id ?? raw.id_categoria ?? undefined
-  const categoryId = normalizeCategoryId(rawCategoryName, rawCategoryId)
+  const rawCategoryKey =
+    rawCategoryId !== undefined && rawCategoryId !== null
+      ? String(rawCategoryId).trim()
+      : ''
+  const matchedCategoryId = rawCategoryKey
+    ? rawCategoryIdMap?.get(rawCategoryKey)
+    : undefined
 
-  if (!categoryMap.has(categoryId)) {
+  const categoryId = rawCategoryName
+    ? normalizeCategoryId(rawCategoryName, rawCategoryId)
+    : (matchedCategoryId ?? 'medicamentos')
+
+  if (
+    !categoryMap.has(categoryId) &&
+    (rawCategoryName || categoryId === 'medicamentos')
+  ) {
     const derived = mapControlFacilitoCategory({
       id: rawCategoryId,
-      nombre: rawCategoryName ?? categoryId,
+      nombre: rawCategoryName || 'Medicamentos',
       imagen: raw.categoria?.imagen,
     })
     if (derived) {
@@ -423,13 +723,18 @@ export function mapControlFacilitoProduct(
   }
 
   const preferredChannel = resolvePriceChannel(priceChannel)
-  const { price, originalPrice } = resolvePricing(raw, preferredChannel)
+  const { price, originalPrice } = resolvePricing(raw, {
+    preferredChannel,
+    sucursalId,
+  })
 
+  const trackInventory = raw.inventariable !== false
   const inventoryStock = stockMap.get(id)
   const fallbackStock =
     toFiniteNumber(raw.stock_disponible) ??
+    toFiniteNumber(raw.cantidad) ??
     toFiniteNumber(raw.stock) ??
-    (raw.inventariable === false ? 99 : 0)
+    (trackInventory ? 0 : 99)
   const stock = Math.max(0, inventoryStock ?? fallbackStock)
 
   const rawDescription =
@@ -437,50 +742,53 @@ export function mapControlFacilitoProduct(
   const description =
     rawDescription ||
     `${rawName} disponible en Farmacia Pharma-Wasi, Cochabamba. Consulta con nuestro equipo farmacéutico para orientación personalizada.`
-  const shortDescription = truncateText(description, 110)
+  const shortDescription = rawDescription ? truncateText(rawDescription, 125) : ''
 
-  const code =
-    typeof raw.codigo === 'string' && raw.codigo.trim()
-      ? raw.codigo.trim()
-      : undefined
+  const code = cleanOptionalText(raw.codigo)
+  const rawBarcode = cleanOptionalText(raw.codigo_barras)
   const barcode =
-    typeof raw.codigo_barras === 'string' && raw.codigo_barras.trim()
-      ? raw.codigo_barras.trim()
-      : undefined
+    rawBarcode ?? (code && /^\d{8,14}$/.test(code) ? code : undefined)
   const unit =
-    typeof raw.unidad?.simbolo === 'string' && raw.unidad.simbolo.trim()
-      ? raw.unidad.simbolo.trim()
-      : typeof raw.unidad?.nombre === 'string' && raw.unidad.nombre.trim()
-        ? raw.unidad.nombre.trim()
-        : undefined
+    cleanOptionalText(raw.unidad?.simbolo) ??
+    cleanOptionalText(raw.unidad?.nombre)
 
+  const brand = cleanOptionalText(raw.marca)
+  const model = cleanOptionalText(raw.modelo)
+  const expirationDate = cleanExpirationDate(
+    raw.fecha_vencimiento ?? raw.vencimiento ?? raw.fechaVencimiento,
+  )
+  const { subcategory, subcategoryId } = resolveSubcategory(raw)
+
+  const firstDescLine = rawDescription
+    ? truncateText(rawDescription.split('\n')[0] ?? '', 80)
+    : ''
   const activeIngredient =
-    (typeof raw.modelo === 'string' && raw.modelo.trim()) ||
-    (typeof rawCategoryName === 'string' && rawCategoryName.trim()) ||
+    model ||
+    firstDescLine ||
+    rawCategoryName ||
     'Consultar con farmacéutico'
 
-  const laboratory =
-    (typeof raw.marca === 'string' && raw.marca.trim()) ||
-    (typeof raw.origen === 'string' && raw.origen.trim()) ||
-    'Pharma-Wasi'
+  const laboratory = brand ?? cleanOptionalText(raw.origen) ?? 'Pharma-Wasi'
 
   const requiresPrescription = Boolean(
     raw.requiere_receta ?? raw.producto_controlado ?? raw.controlado ?? false,
   )
   const featured = Boolean(
-    raw.canales?.tienda_virtual ?? (toFiniteNumber(raw.canales?.prioridad_tienda) ?? 0) > 0,
+    raw.canales?.tienda_virtual ??
+      (toFiniteNumber(raw.canales?.prioridad_tienda) ?? 0) > 0,
   )
 
   const nameSlug = slugify(rawName) || 'producto'
   const slug = `${nameSlug}-${slugify(id) || id}`
 
-  // Nota de seguridad: el campo `costo` nunca se copia ni expone al frontend.
+  // Nota de seguridad: `costo` y `costo_unitario` nunca se copian ni exponen al frontend.
   const mapped: MappedProduct = {
     id,
     slug,
     name: rawName,
     activeIngredient,
     category: categoryId,
+    trackInventory,
     laboratory,
     presentation: resolvePresentation(raw),
     price,
@@ -501,6 +809,11 @@ export function mapControlFacilitoProduct(
 
   if (code) mapped.code = code
   if (barcode) mapped.barcode = barcode
+  if (brand) mapped.brand = brand
+  if (subcategory) mapped.subcategory = subcategory
+  if (subcategoryId) mapped.subcategoryId = subcategoryId
+  if (model) mapped.model = model
+  if (expirationDate) mapped.expirationDate = expirationDate
   if (unit) mapped.unit = unit
   if (originalPrice !== undefined) mapped.originalPrice = originalPrice
 
@@ -512,19 +825,34 @@ export function mapControlFacilitoCatalog(input: {
   categoriesRaw: ReadonlyArray<ControlFacilitoCategoryRaw>
   inventoryRaw: ReadonlyArray<ControlFacilitoInventoryRaw>
   almacenId?: string
+  sucursalId?: string
   priceChannel?: string
+  debug?: boolean
 }): { products: MappedProduct[]; categories: MappedCategory[] } {
   const categoryMap = new Map<string, MappedCategory>()
+  const rawCategoryIdMap = new Map<string, string>()
 
   for (const rawCategory of input.categoriesRaw) {
     const mappedCategory = mapControlFacilitoCategory(rawCategory)
-    if (mappedCategory && !categoryMap.has(mappedCategory.id)) {
-      categoryMap.set(mappedCategory.id, mappedCategory)
+    if (mappedCategory) {
+      if (!categoryMap.has(mappedCategory.id)) {
+        categoryMap.set(mappedCategory.id, mappedCategory)
+      }
+      if (rawCategory.id !== undefined && rawCategory.id !== null) {
+        const rawKey = String(rawCategory.id).trim()
+        if (rawKey) {
+          rawCategoryIdMap.set(rawKey, mappedCategory.id)
+        }
+      }
     }
   }
 
   const stockMap = buildStockMap(input.inventoryRaw, input.almacenId)
   const products: MappedProduct[] = []
+  const shouldLogZeroPrice =
+    Boolean(input.debug) ||
+    (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production')
+  let loggedZeroPrice = false
 
   for (const rawProduct of input.productsRaw) {
     const mappedProduct = mapControlFacilitoProduct(
@@ -532,8 +860,17 @@ export function mapControlFacilitoCatalog(input: {
       stockMap,
       categoryMap,
       input.priceChannel,
+      rawCategoryIdMap,
+      input.sucursalId,
     )
     if (mappedProduct) {
+      if (mappedProduct.price === 0 && !loggedZeroPrice && shouldLogZeroPrice) {
+        console.warn(
+          '[ControlFacilito][resolvePricing] Primer producto con precio 0 (sin costo):',
+          extractSafeRawPricingSnapshot(rawProduct),
+        )
+        loggedZeroPrice = true
+      }
       products.push(mappedProduct)
     }
   }

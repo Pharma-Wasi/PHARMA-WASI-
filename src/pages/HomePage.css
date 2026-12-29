@@ -104,6 +104,12 @@
   color: var(--color-text-secondary);
 }
 
+.home-products__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
 @media (min-width: 640px) {
   .home-products__grid {
     grid-template-columns: repeat(2, 1fr);

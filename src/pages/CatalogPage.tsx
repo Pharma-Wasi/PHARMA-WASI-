@@ -34,6 +34,8 @@ export default function CatalogPage() {
     () => ({
       query: searchParams.get('q') ?? '',
       category: parseCategoryParam(searchParams.get('categoria')),
+      brand: searchParams.get('marca')?.trim() || 'all',
+      subcategory: searchParams.get('subcategoria')?.trim() || 'all',
       prescription,
       sort,
       onlyOffers: searchParams.get('filtro') === 'ofertas',
@@ -51,6 +53,12 @@ export default function CatalogPage() {
     }
     if (next.category !== 'all') {
       updated.set('categoria', next.category)
+    }
+    if (next.brand && next.brand !== 'all') {
+      updated.set('marca', next.brand)
+    }
+    if (next.subcategory && next.subcategory !== 'all') {
+      updated.set('subcategoria', next.subcategory)
     }
     if (next.onlyOffers) {
       updated.set('filtro', 'ofertas')
@@ -75,8 +83,8 @@ export default function CatalogPage() {
               : 'Medicamentos y cuidado para tu hogar'}
           </h1>
           <p className="catalog-page__subtitle">
-            Filtra por categoría, ofertas, condición de venta o principio activo
-            con precios actualizados en Bolivianos (Bs.).
+            Filtra por categoría, marca, subcategoría, ofertas o descripción con
+            precios actualizados en Bolivianos (Bs.).
           </p>
         </div>
       </header>

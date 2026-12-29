@@ -31,6 +31,12 @@ export interface Product {
   name: string
   activeIngredient: string
   category: ProductCategoryId
+  brand?: string
+  subcategory?: string
+  subcategoryId?: string
+  model?: string
+  expirationDate?: string
+  trackInventory?: boolean
   laboratory: string
   presentation: string
   unit?: string
@@ -60,6 +66,8 @@ export type ProductSortOption =
 export interface ProductFilterState {
   query: string
   category: ProductCategoryId | 'all'
+  brand?: string | 'all'
+  subcategory?: string | 'all'
   prescription: PrescriptionFilter
   sort: ProductSortOption
   onlyOffers?: boolean

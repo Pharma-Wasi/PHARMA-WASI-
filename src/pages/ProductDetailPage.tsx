@@ -1,9 +1,11 @@
+import type { SyntheticEvent } from 'react'
 import { useEffect, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
   FileText,
+  MessageCircle,
   Minus,
   Plus,
   ShoppingBag,
@@ -21,7 +23,17 @@ import {
 } from '@/services/product.service'
 import type { CategoryInfo, Product } from '@/types'
 import { formatCurrency, getDiscountPercentage } from '@/utils/format'
+import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './ProductDetailPage.css'
+
+const FALLBACK_IMAGE = '/images/cat-medicamentos.jpg'
+
+function handleImageError(event: SyntheticEvent<HTMLImageElement>): void {
+  const img = event.currentTarget
+  if (img.dataset.fallbackApplied === 'true') return
+  img.dataset.fallbackApplied = 'true'
+  img.src = FALLBACK_IMAGE
+}
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams()
@@ -74,7 +86,7 @@ export default function ProductDetailPage() {
       : isLoading
         ? 'Cargando producto'
         : 'Producto no encontrado',
-    description: product?.shortDescription,
+    description: product?.shortDescription || product?.description,
   })
 
   if (isLoading) {
@@ -98,14 +110,31 @@ export default function ProductDetailPage() {
   }
 
   const quantityInCart = getItemQuantity(product.id)
-  const remainingStock = Math.max(0, product.stock - quantityInCart)
+  const tracksInventory = product.trackInventory !== false
+  const remainingStock = tracksInventory
+    ? Math.max(0, product.stock - quantityInCart)
+    : 99
+  const hasPrice = product.price > 0
   const discountPercent = getDiscountPercentage(
     product.price,
     product.originalPrice,
   )
+  const displayCode = product.code ?? product.barcode
+  const inquiryLabel = displayCode
+    ? `${product.name} (Código: ${displayCode})`
+    : product.name
+  const consultWhatsappUrl = buildGeneralInquiryUrl(
+    `precio y disponibilidad de ${inquiryLabel}`,
+  )
+
+  const stockLabel = !tracksInventory
+    ? 'Disponible'
+    : product.stock > 0
+      ? `${product.stock} unidades en stock`
+      : 'Sin stock temporalmente'
 
   function handleAddToCart() {
-    if (!product || remainingStock <= 0) return
+    if (!product || !hasPrice || remainingStock <= 0) return
     const qtyToAdd = Math.min(selectedQty, remainingStock)
     addItem(product, qtyToAdd)
     setSelectedQty(1)
@@ -150,6 +179,7 @@ export default function ProductDetailPage() {
               className="detail-media__image"
               width={800}
               height={600}
+              onError={handleImageError}
             />
           </div>
 
@@ -172,13 +202,23 @@ export default function ProductDetailPage() {
               {category && (
                 <span className="badge badge-neutral">{category.shortName}</span>
               )}
+              {product.brand && (
+                <span className="badge badge-neutral">{product.brand}</span>
+              )}
+              {product.subcategory && (
+                <span className="badge badge-neutral">
+                  {product.subcategory}
+                </span>
+              )}
               {discountPercent !== null && (
                 <span className="badge badge-discount">-{discountPercent}%</span>
               )}
             </div>
 
             <h1 className="detail-info__title">{product.name}</h1>
-            <p className="detail-info__subtitle">{product.shortDescription}</p>
+            {product.shortDescription && (
+              <p className="detail-info__subtitle">{product.shortDescription}</p>
+            )}
 
             <div className="detail-info__meta-row">
               {product.reviewCount > 0 && (
@@ -193,28 +233,38 @@ export default function ProductDetailPage() {
                   </span>
                 </>
               )}
-              <span className="detail-info__lab">{product.laboratory}</span>
+              <span className="detail-info__lab">
+                {product.brand ?? product.laboratory}
+              </span>
             </div>
 
             <div className="detail-price-box">
               <div className="detail-price-box__amounts">
-                <span className="detail-price-box__price">
-                  {formatCurrency(product.price)}
-                </span>
-                {product.originalPrice && (
-                  <span className="detail-price-box__original">
-                    {formatCurrency(product.originalPrice)}
+                {hasPrice ? (
+                  <>
+                    <span className="detail-price-box__price">
+                      {formatCurrency(product.price)}
+                    </span>
+                    {product.originalPrice && (
+                      <span className="detail-price-box__original">
+                        {formatCurrency(product.originalPrice)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="detail-price-box__price detail-price-box__price--consult">
+                    Consultar precio
                   </span>
                 )}
               </div>
               <span
                 className={`detail-price-box__stock ${
-                  product.stock <= 10 ? 'detail-price-box__stock--low' : ''
+                  tracksInventory && product.stock <= 10
+                    ? 'detail-price-box__stock--low'
+                    : ''
                 }`}
               >
-                {product.stock > 0
-                  ? `${product.stock} unidades en stock`
-                  : 'Sin stock temporalmente'}
+                {stockLabel}
               </span>
             </div>
 
@@ -230,60 +280,75 @@ export default function ProductDetailPage() {
             )}
 
             <div className="detail-purchase">
-              <div className="detail-qty">
-                <button
-                  type="button"
-                  id="detail-qty-dec"
-                  className="detail-qty__btn"
-                  disabled={selectedQty <= 1}
-                  onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
-                  aria-label="Reducir cantidad"
-                >
-                  <Minus size={16} aria-hidden="true" />
-                </button>
-                <span className="detail-qty__value" aria-live="polite">
-                  {selectedQty}
-                </span>
-                <button
-                  type="button"
-                  id="detail-qty-inc"
-                  className="detail-qty__btn"
-                  disabled={selectedQty >= Math.max(1, remainingStock)}
-                  onClick={() =>
-                    setSelectedQty((q) =>
-                      Math.min(Math.max(1, remainingStock), q + 1),
-                    )
-                  }
-                  aria-label="Aumentar cantidad"
-                >
-                  <Plus size={16} aria-hidden="true" />
-                </button>
-              </div>
+              {hasPrice ? (
+                <>
+                  <div className="detail-qty">
+                    <button
+                      type="button"
+                      id="detail-qty-dec"
+                      className="detail-qty__btn"
+                      disabled={selectedQty <= 1}
+                      onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
+                      aria-label="Reducir cantidad"
+                    >
+                      <Minus size={16} aria-hidden="true" />
+                    </button>
+                    <span className="detail-qty__value" aria-live="polite">
+                      {selectedQty}
+                    </span>
+                    <button
+                      type="button"
+                      id="detail-qty-inc"
+                      className="detail-qty__btn"
+                      disabled={selectedQty >= Math.max(1, remainingStock)}
+                      onClick={() =>
+                        setSelectedQty((q) =>
+                          Math.min(Math.max(1, remainingStock), q + 1),
+                        )
+                      }
+                      aria-label="Aumentar cantidad"
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                    </button>
+                  </div>
 
-              <button
-                type="button"
-                id="detail-add-to-cart-btn"
-                className="btn btn-primary btn-lg detail-purchase__cta"
-                disabled={remainingStock <= 0}
-                onClick={handleAddToCart}
-              >
-                {justAdded ? (
-                  <>
-                    <CheckCircle2 size={18} aria-hidden="true" />
-                    Agregado al carrito
-                  </>
-                ) : remainingStock <= 0 ? (
-                  'Stock máximo en carrito'
-                ) : (
-                  <>
-                    <ShoppingBag size={18} aria-hidden="true" />
-                    Agregar al carrito
-                  </>
-                )}
-              </button>
+                  <button
+                    type="button"
+                    id="detail-add-to-cart-btn"
+                    className="btn btn-primary btn-lg detail-purchase__cta"
+                    disabled={remainingStock <= 0}
+                    onClick={handleAddToCart}
+                  >
+                    {justAdded ? (
+                      <>
+                        <CheckCircle2 size={18} aria-hidden="true" />
+                        Agregado al carrito
+                      </>
+                    ) : remainingStock <= 0 ? (
+                      'Stock máximo en carrito'
+                    ) : (
+                      <>
+                        <ShoppingBag size={18} aria-hidden="true" />
+                        Agregar al carrito
+                      </>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <a
+                  href={consultWhatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="detail-consult-whatsapp-btn"
+                  className="btn btn-whatsapp btn-lg detail-purchase__cta"
+                >
+                  <MessageCircle size={18} aria-hidden="true" />
+                  Consultar precio por WhatsApp
+                </a>
+              )}
             </div>
 
-            {quantityInCart > 0 && (
+            {hasPrice && quantityInCart > 0 && (
               <p className="detail-in-cart-hint">
                 Ya tienes <strong>{quantityInCart}</strong>{' '}
                 {quantityInCart === 1 ? 'unidad' : 'unidades'} en tu carrito.
@@ -296,13 +361,37 @@ export default function ProductDetailPage() {
                 <dd>{product.activeIngredient}</dd>
               </div>
               <div className="detail-specs__item">
-                <dt>Laboratorio</dt>
-                <dd>{product.laboratory}</dd>
+                <dt>Marca / Laboratorio</dt>
+                <dd>{product.brand ?? product.laboratory}</dd>
               </div>
+              {displayCode && (
+                <div className="detail-specs__item">
+                  <dt>Código</dt>
+                  <dd>{displayCode}</dd>
+                </div>
+              )}
+              {product.subcategory && (
+                <div className="detail-specs__item">
+                  <dt>Subcategoría</dt>
+                  <dd>{product.subcategory}</dd>
+                </div>
+              )}
               <div className="detail-specs__item">
                 <dt>Presentación</dt>
                 <dd>{product.presentation}</dd>
               </div>
+              {product.model && (
+                <div className="detail-specs__item">
+                  <dt>Modelo</dt>
+                  <dd>{product.model}</dd>
+                </div>
+              )}
+              {product.expirationDate && (
+                <div className="detail-specs__item">
+                  <dt>Fecha de vencimiento</dt>
+                  <dd>{product.expirationDate}</dd>
+                </div>
+              )}
               <div className="detail-specs__item">
                 <dt>Condición de venta</dt>
                 <dd>

@@ -8,11 +8,37 @@ import type {
 } from '@/types'
 import { normalizeSearchText } from '@/utils/format'
 
+export interface BrandFacet {
+  name: string
+  count: number
+}
+
+export interface SubcategoryFacet {
+  value: string
+  label: string
+  count: number
+}
+
+function getFeaturedScore(product: Product): number {
+  let score = 0
+  if (product.featured) score += 8
+  if (product.price > 0) score += 4
+  if (!product.image.startsWith('/images/cat-')) score += 3
+  if (product.shortDescription.trim().length > 0) score += 2
+  if (product.stock > 0 || product.trackInventory === false) score += 1
+  return score
+}
+
 function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
   const copy = [...items]
   switch (sort) {
     case 'price-asc':
-      return copy.sort((a, b) => a.price - b.price)
+      return copy.sort((a, b) => {
+        const aHasPrice = a.price > 0 ? 0 : 1
+        const bHasPrice = b.price > 0 ? 0 : 1
+        if (aHasPrice !== bHasPrice) return aHasPrice - bHasPrice
+        return a.price - b.price
+      })
     case 'price-desc':
       return copy.sort((a, b) => b.price - a.price)
     case 'rating':
@@ -21,7 +47,11 @@ function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
       return copy.sort((a, b) => a.name.localeCompare(b.name, 'es'))
     case 'featured':
     default:
-      return copy.sort((a, b) => Number(b.featured) - Number(a.featured))
+      return copy.sort(
+        (a, b) =>
+          getFeaturedScore(b) - getFeaturedScore(a) ||
+          a.name.localeCompare(b.name, 'es'),
+      )
   }
 }
 
@@ -50,12 +80,82 @@ export function useProductCatalog(
     return counts
   }, [products])
 
+  const availableBrands = useMemo<BrandFacet[]>(() => {
+    const counts = new Map<string, number>()
+    for (const product of products) {
+      const brand = product.brand?.trim()
+      if (!brand) continue
+      counts.set(brand, (counts.get(brand) ?? 0) + 1)
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es'))
+  }, [products])
+
+  const availableSubcategories = useMemo<SubcategoryFacet[]>(() => {
+    const namedCounts = new Map<string, number>()
+    const idCounts = new Map<string, number>()
+
+    for (const product of products) {
+      const subName = product.subcategory?.trim()
+      if (subName) {
+        namedCounts.set(subName, (namedCounts.get(subName) ?? 0) + 1)
+      }
+      const subId = product.subcategoryId?.trim()
+      if (subId) {
+        idCounts.set(subId, (idCounts.get(subId) ?? 0) + 1)
+      }
+    }
+
+    if (namedCounts.size > 0) {
+      return Array.from(namedCounts.entries())
+        .map(([value, count]) => ({ value, label: value, count }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'))
+    }
+
+    if (idCounts.size >= 2) {
+      return Array.from(idCounts.entries())
+        .map(([value, count]) => ({
+          value,
+          label: `Subcategoría #${value}`,
+          count,
+        }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'))
+    }
+
+    return []
+  }, [products])
+
+  const activeBrand = filters.brand && filters.brand !== 'all' ? filters.brand : ''
+  const activeSubcategory =
+    filters.subcategory && filters.subcategory !== 'all'
+      ? filters.subcategory
+      : ''
+
   const filteredProducts = useMemo(() => {
     const normalizedQuery = normalizeSearchText(filters.query)
+    const normalizedBrand = normalizeSearchText(activeBrand)
+    const normalizedSubcategory = normalizeSearchText(activeSubcategory)
 
     const matched = products.filter((product) => {
       if (filters.category !== 'all' && product.category !== filters.category) {
         return false
+      }
+
+      if (normalizedBrand) {
+        if (normalizeSearchText(product.brand ?? '') !== normalizedBrand) {
+          return false
+        }
+      }
+
+      if (normalizedSubcategory) {
+        const matchesName =
+          normalizeSearchText(product.subcategory ?? '') === normalizedSubcategory
+        const matchesId =
+          normalizeSearchText(product.subcategoryId ?? '') === normalizedSubcategory
+        if (!matchesName && !matchesId) {
+          return false
+        }
       }
 
       if (
@@ -87,6 +187,9 @@ export function useProductCatalog(
             product.name,
             product.code ?? '',
             product.barcode ?? '',
+            product.brand ?? '',
+            product.subcategory ?? '',
+            product.model ?? '',
             product.activeIngredient,
             product.laboratory,
             product.shortDescription,
@@ -108,6 +211,8 @@ export function useProductCatalog(
     categoryLabelMap,
     filters.query,
     filters.category,
+    activeBrand,
+    activeSubcategory,
     filters.prescription,
     filters.sort,
     filters.onlyOffers,
@@ -116,6 +221,8 @@ export function useProductCatalog(
   const hasActiveFilters =
     filters.query.trim().length > 0 ||
     filters.category !== 'all' ||
+    Boolean(activeBrand) ||
+    Boolean(activeSubcategory) ||
     filters.prescription !== 'all' ||
     filters.sort !== 'featured' ||
     Boolean(filters.onlyOffers)
@@ -123,6 +230,8 @@ export function useProductCatalog(
   return {
     filteredProducts,
     categoryCounts,
+    availableBrands,
+    availableSubcategories,
     hasActiveFilters,
   }
 }

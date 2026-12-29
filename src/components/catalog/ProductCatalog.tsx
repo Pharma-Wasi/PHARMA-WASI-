@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   MessageCircle,
   RefreshCw,
@@ -20,6 +21,8 @@ import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import { CategoryBar } from './CategoryBar'
 import { ProductCard } from './ProductCard'
 import './ProductCatalog.css'
+
+const PAGE_SIZE = 24
 
 interface ProductCatalogProps {
   products: Product[]
@@ -49,17 +52,45 @@ export function ProductCatalog({
   onFiltersChange,
   onResetFilters,
 }: ProductCatalogProps) {
-  const { filteredProducts, categoryCounts, hasActiveFilters } = useProductCatalog(
-    products,
-    filters,
-    categories,
-  )
+  const {
+    filteredProducts,
+    categoryCounts,
+    availableBrands,
+    availableSubcategories,
+    hasActiveFilters,
+  } = useProductCatalog(products, filters, categories)
+
+  const filterKey = [
+    filters.query,
+    filters.category,
+    filters.brand ?? 'all',
+    filters.subcategory ?? 'all',
+    filters.prescription,
+    filters.sort,
+    String(Boolean(filters.onlyOffers)),
+  ].join('|')
+
+  const [pagination, setPagination] = useState<{ key: string; count: number }>({
+    key: filterKey,
+    count: PAGE_SIZE,
+  })
+  const visibleCount =
+    pagination.key === filterKey ? pagination.count : PAGE_SIZE
+  const visibleProducts = filteredProducts.slice(0, visibleCount)
+  const remainingCount = Math.max(0, filteredProducts.length - visibleProducts.length)
 
   function updateField<K extends keyof ProductFilterState>(
     key: K,
     value: ProductFilterState[K],
   ) {
     onFiltersChange({ ...filters, [key]: value })
+  }
+
+  function handleShowMore() {
+    setPagination({
+      key: filterKey,
+      count: visibleCount + PAGE_SIZE,
+    })
   }
 
   const whatsappUrl = buildGeneralInquiryUrl('consulta de catálogo')
@@ -78,7 +109,7 @@ export function ProductCatalog({
               id="catalog-search-input"
               type="search"
               className="field-input catalog__search-input"
-              placeholder="Buscar medicamento, código o activo…"
+              placeholder="Buscar medicamento, marca, código o descripción…"
               value={filters.query}
               onChange={(event) => updateField('query', event.target.value)}
               aria-label="Buscar en el catálogo de Pharma-Wasi"
@@ -155,6 +186,52 @@ export function ProductCatalog({
                 </button>
               ))}
             </div>
+
+            {availableBrands.length > 0 && (
+              <div className="catalog__facet-select-wrap">
+                <label htmlFor="catalog-brand-select" className="sr-only">
+                  Filtrar por marca
+                </label>
+                <select
+                  id="catalog-brand-select"
+                  className="field-select catalog__facet-select"
+                  value={filters.brand ?? 'all'}
+                  onChange={(event) => updateField('brand', event.target.value)}
+                >
+                  <option value="all">
+                    Todas las marcas ({availableBrands.length})
+                  </option>
+                  {availableBrands.map((brand) => (
+                    <option key={brand.name} value={brand.name}>
+                      {brand.name} ({brand.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {availableSubcategories.length > 0 && (
+              <div className="catalog__facet-select-wrap">
+                <label htmlFor="catalog-subcategory-select" className="sr-only">
+                  Filtrar por subcategoría
+                </label>
+                <select
+                  id="catalog-subcategory-select"
+                  className="field-select catalog__facet-select"
+                  value={filters.subcategory ?? 'all'}
+                  onChange={(event) =>
+                    updateField('subcategory', event.target.value)
+                  }
+                >
+                  <option value="all">Todas las subcategorías</option>
+                  {availableSubcategories.map((sub) => (
+                    <option key={sub.value} value={sub.value}>
+                      {sub.label} ({sub.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <button
               type="button"
@@ -234,18 +311,33 @@ export function ProductCatalog({
           </div>
         </div>
       ) : filteredProducts.length > 0 ? (
-        <div className="catalog__grid">
-          {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <>
+          <div className="catalog__grid">
+            {visibleProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          {remainingCount > 0 && (
+            <div className="catalog__load-more">
+              <button
+                type="button"
+                id="catalog-load-more-btn"
+                className="btn btn-secondary"
+                onClick={handleShowMore}
+              >
+                Mostrar más productos ({remainingCount} restantes)
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="catalog__empty" role="status">
           <h2 className="catalog__empty-title">
             No encontramos productos con esos filtros
           </h2>
           <p className="catalog__empty-text">
-            Prueba con otro término, como nombre, código o principio activo, o
+            Prueba con otro término, como nombre, marca, código o descripción, o
             restablece los filtros para ver todo el catálogo disponible.
           </p>
           <button

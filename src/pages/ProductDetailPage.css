@@ -130,6 +130,11 @@
   color: var(--color-primary-text);
 }
 
+.detail-price-box__price--consult {
+  font-size: 1.4rem;
+  color: var(--color-secondary);
+}
+
 .detail-price-box__original {
   font-size: var(--text-base);
   color: var(--color-text-muted);
@@ -264,6 +269,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
   color: var(--color-text-secondary);
+  white-space: pre-line;
 }
 
 .detail-related {

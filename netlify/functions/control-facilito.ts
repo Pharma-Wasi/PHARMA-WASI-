@@ -1,4 +1,7 @@
-import { mapControlFacilitoCatalog } from '../lib/controlFacilitoMapper.ts'
+import {
+  extractSafeRawPricingSnapshot,
+  mapControlFacilitoCatalog,
+} from '../lib/controlFacilitoMapper.js'
 import type {
   ControlFacilitoCategoryRaw,
   ControlFacilitoInventoryRaw,
@@ -6,7 +9,7 @@ import type {
   ControlFacilitoProductRaw,
   MappedCategory,
   MappedProduct,
-} from '../lib/controlFacilitoMapper.ts'
+} from '../lib/controlFacilitoMapper.js'
 
 const DEFAULT_BASE_URL = 'https://www.controlfacilito.com/API_REST/api/v1'
 const PAGE_LIMIT = 200
@@ -25,6 +28,14 @@ interface FunctionPayload {
   categories: MappedCategory[]
   degraded?: boolean
   error?: string
+  debug?: {
+    priceChannel?: string
+    sucursalId?: string
+    zeroPriceCount?: number
+    firstZeroPriceRaw?: Record<string, unknown> | null
+    sampleRawProducts?: Array<Record<string, unknown>>
+    sampleRawCategories?: ControlFacilitoCategoryRaw[]
+  }
   meta: {
     source: 'control-facilito'
     resource: RequestedResource
@@ -59,6 +70,23 @@ function parseResource(url: URL): RequestedResource {
   return 'catalog'
 }
 
+function sanitizeProductForDebug(
+  item: ControlFacilitoProductRaw,
+): Record<string, unknown> {
+  const copy: Record<string, unknown> = {
+    ...(item as unknown as Record<string, unknown>),
+  }
+  delete copy.costo
+  delete copy.costo_unitario
+  return copy
+}
+
+function sanitizeErrorMessage(error: unknown, apiKey: string): string {
+  const message =
+    error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  return apiKey ? message.replaceAll(apiKey, '[REDACTED]') : message
+}
+
 async function fetchControlFacilitoJson<T>(
   url: string,
   apiKey: string,
@@ -77,7 +105,10 @@ async function fetchControlFacilitoJson<T>(
     })
 
     if (!response.ok) {
-      throw new Error(`Control Facilito respondió con HTTP ${response.status}.`)
+      const responseText = await response.text().catch(() => '')
+      throw new Error(
+        `HTTP ${response.status} en Control Facilito -> ${responseText.slice(0, 200)}`,
+      )
     }
 
     return (await response.json()) as T
@@ -148,14 +179,17 @@ export async function handleControlFacilitoRequest(
   const resource = parseResource(url)
   const syncedAt = new Date().toISOString()
 
-  const apiKey = process.env.CONTROL_FACILITO_API_KEY?.trim() || ''
+  const apiKey =
+    process.env.CONTROL_FACILITO_API_KEY?.trim() ||
+    process.env.CONTROLFACILITOAPI?.trim() ||
+    ''
+
   if (!apiKey) {
     return jsonResponse(
       {
         products: [],
         categories: [],
         degraded: true,
-        error: 'Credenciales de Control Facilito no configuradas en el servidor.',
         meta: {
           source: 'control-facilito',
           resource,
@@ -170,8 +204,11 @@ export async function handleControlFacilitoRequest(
 
   const baseUrl = normalizeBaseUrl(process.env.CONTROL_FACILITO_BASE_URL)
   const almacenId = process.env.CONTROL_FACILITO_ALMACEN_ID?.trim() || undefined
+  const sucursalId =
+    process.env.CONTROL_FACILITO_SUCURSAL_ID?.trim() || undefined
   const priceChannel =
-    process.env.CONTROL_FACILITO_PRICE_CHANNEL?.trim() || 'precio_mall'
+    process.env.CONTROL_FACILITO_PRICE_CHANNEL?.trim() || 'precio_menor'
+  const isDebug = url.searchParams.get('debug') === '1'
 
   try {
     const categoriesPromise = fetchPaginated<ControlFacilitoCategoryRaw>(
@@ -187,7 +224,9 @@ export async function handleControlFacilitoRequest(
         categoriesRaw,
         inventoryRaw: [],
         almacenId,
+        sucursalId,
         priceChannel,
+        debug: isDebug,
       })
 
       return jsonResponse(
@@ -228,13 +267,48 @@ export async function handleControlFacilitoRequest(
       categoriesRaw,
       inventoryRaw,
       almacenId,
+      sucursalId,
       priceChannel,
+      debug: isDebug,
     })
+
+    let debugPayload: FunctionPayload['debug'] | undefined
+    if (isDebug) {
+      let zeroPriceCount = 0
+      let firstZeroPriceRaw: Record<string, unknown> | null = null
+      const productById = new Map<string, ControlFacilitoProductRaw>()
+      for (const rawItem of productsRaw) {
+        const key = String(rawItem.id ?? rawItem.codigo ?? '').trim()
+        if (key) productById.set(key, rawItem)
+      }
+
+      for (const mapped of products) {
+        if (mapped.price === 0) {
+          zeroPriceCount += 1
+          if (!firstZeroPriceRaw) {
+            const rawMatch = productById.get(mapped.id)
+            if (rawMatch) {
+              firstZeroPriceRaw = extractSafeRawPricingSnapshot(rawMatch)
+            }
+          }
+        }
+      }
+
+      debugPayload = {
+        priceChannel,
+        ...(sucursalId ? { sucursalId } : {}),
+        zeroPriceCount,
+        firstZeroPriceRaw,
+        sampleRawProducts: productsRaw.slice(0, 3).map(sanitizeProductForDebug),
+        sampleRawCategories: categoriesRaw.slice(0, 10),
+      }
+    }
 
     return jsonResponse(
       {
         products,
         categories: resource === 'products' ? [] : categories,
+        ...(debugPayload ? { debug: debugPayload } : {}),
         meta: {
           source: 'control-facilito',
           resource,
@@ -244,20 +318,21 @@ export async function handleControlFacilitoRequest(
         },
       },
       200,
-      'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
+      isDebug
+        ? 'no-store'
+        : 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
     )
   } catch (error) {
-    const safeDetail =
-      error instanceof Error && error.name === 'AbortError'
-        ? 'Tiempo de espera agotado al consultar Control Facilito.'
-        : 'No se pudo obtener datos desde Control Facilito en este momento.'
+    console.error(
+      '[ControlFacilito] Error al consultar catálogo:',
+      sanitizeErrorMessage(error, apiKey),
+    )
 
     return jsonResponse(
       {
         products: [],
         categories: [],
         degraded: true,
-        error: safeDetail,
         meta: {
           source: 'control-facilito',
           resource,

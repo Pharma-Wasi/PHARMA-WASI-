@@ -1,13 +1,98 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { after, before, describe, it } from 'node:test'
-import { handleControlFacilitoRequest } from '../functions/control-facilito.ts'
+import { handleControlFacilitoRequest } from '../functions/control-facilito.js'
 import {
   buildStockMap,
   mapControlFacilitoCatalog,
   mapControlFacilitoCategory,
   mapControlFacilitoProduct,
-} from '../lib/controlFacilitoMapper.ts'
+  parsePriceNumber,
+  resolvePricing,
+} from '../lib/controlFacilitoMapper.js'
+
+describe('parsePriceNumber & resolvePricing', () => {
+  it('parsea montos numéricos y en texto con punto o coma decimal', () => {
+    assert.equal(parsePriceNumber(45.5), 45.5)
+    assert.equal(parsePriceNumber('45,50'), 45.5)
+    assert.equal(parsePriceNumber('1.250,75'), 1250.75)
+    assert.equal(parsePriceNumber('1,250.75'), 1250.75)
+    assert.equal(parsePriceNumber('Bs. 32,00'), 32)
+    assert.equal(parsePriceNumber(''), null)
+    assert.equal(parsePriceNumber(null), null)
+    assert.equal(parsePriceNumber('sin precio'), null)
+  })
+
+  it('prioriza la lista de precio "Contado" (insensible a mayúsculas) y la sucursal configurada', () => {
+    const resolved = resolvePricing(
+      {
+        id: 1,
+        costo: 10,
+        costo_unitario: 10,
+        precio_menor: 99,
+        precios: [
+          { nombre: 'Mayorista', precio: '40,00', id_sucursal: 2894 },
+          { nombre: 'CONTADO', precio: '52,50', id_sucursal: 9999 },
+          { nombre: 'contado', precio: '48,75', id_sucursal: 2894 },
+        ],
+      },
+      { preferredChannel: 'precio_menor', sucursalId: '2894' },
+    )
+
+    assert.equal(resolved.price, 48.75)
+    assert.match(resolved.source, /contado/i)
+
+    const resolvedList = resolvePricing({
+      id: 2,
+      precio_menor: 0,
+      listas_precios: [
+        { tipo_precio: 'Crédito', monto: '30,00' },
+        { tipo_precio: 'Contado General', monto: '0' },
+        { tipo_precio: 'Contado', monto: '25,40' },
+      ],
+    })
+    assert.equal(resolvedList.price, 25.4)
+  })
+
+  it('prioriza precio_contado, precio_venta y precio_api antes de canales y descarta 0/null/vacíos', () => {
+    assert.equal(
+      resolvePricing({
+        precio_contado: '19,90',
+        precio_venta: '22,00',
+        precio_menor: '25,00',
+      }).price,
+      19.9,
+    )
+    assert.equal(
+      resolvePricing({
+        precio_contado: '0',
+        precio_venta: '',
+        precio_api: '31,25',
+        precio_menor: '40,00',
+      }).price,
+      31.25,
+    )
+  })
+
+  it('NUNCA usa costo ni costo_unitario y omite precio_mall=1 si tienda_virtual está inactiva', () => {
+    const resolved = resolvePricing(
+      {
+        id: 290129,
+        costo: 90,
+        costo_unitario: 90,
+        precio_menor: 0,
+        precio_mayor: 0,
+        precio_autoservicio: 0,
+        precio_api: null,
+        precio_mall: 1,
+        canales: { tienda_virtual: false },
+      },
+      { preferredChannel: 'precio_menor' },
+    )
+    assert.equal(resolved.price, 0)
+    assert.equal(resolved.source, 'none')
+  })
+})
 
 describe('controlFacilitoMapper', () => {
   it('mapea categorías canónicas y dinámicas en inglés con respaldo de imagen', () => {
@@ -38,87 +123,159 @@ describe('controlFacilitoMapper', () => {
     })
   })
 
-  it('mapea producto de español a inglés, prioriza precio_mall, calcula originalPrice y excluye costo', () => {
+  it('mapea el formato real de Pharma-Wasi (descripcion, codigo EAN-13, marca, subcategoria, url_externa, campos opcionales)', () => {
     const stockMap = buildStockMap([
-      { id_producto: 501, id_almacen: 2, disponible: 14, cantidad: 20 },
-      { id_producto: 501, id_almacen: 3, disponible: 5, cantidad: 5 },
+      { id_producto: 290132, id_almacen: 3577, disponible: 5, cantidad: 5 },
     ])
     const categoryMap = new Map()
 
     const mapped = mapControlFacilitoProduct(
       {
-        id: 501,
-        codigo: 'INTI-501',
-        codigo_barras: '7771234567890',
-        nombre: 'Paracetamol 500 mg',
-        descripcion: 'Alivio rápido para el dolor y la fiebre.',
-        categoria: { id: 1, nombre: 'Medicamentos' },
-        unidad: { id: 2, nombre: 'Caja', simbolo: 'cja' },
-        unidades_por_paquete: 20,
-        costo: 7.5,
-        precio_menor: 15,
-        precio_mall: 12,
-        marca: 'INTI',
-        modelo: 'Paracetamol',
-        fotos: ['https://cdn.ejemplo.bo/paracetamol.jpg'],
-        canales: { tienda_virtual: true, prioridad_tienda: 1 },
-        producto_controlado: false,
+        id: 290132,
+        codigo: '7770102000187',
+        codigo_barras: '0',
+        nombre: 'CORTYPIREN COMP',
+        descripcion: 'Principio activo: Betametasona 0,6 mg.\nAcción: Corticoesteroide.',
+        categoria: { id: 1, nombre: null },
+        id_subcategoria: 7847,
+        unidad: { id: 57, nombre: null, simbolo: null },
+        costo: 18.5,
+        costo_unitario: 18.5,
+        precio_menor: 0,
+        precio_mayor: 0,
+        precio_mall: 0,
+        precio_autoservicio: 0,
+        precio_api: null,
+        inventariable: true,
+        unidades_por_paquete: 1,
+        marca: 'BAGO',
+        modelo: '',
+        origen: '',
+        tamano: '0',
+        fotos: [],
+        url_externa: 'https://www.bago.com.bo/wp-content/uploads/2021/10/Cortypiren.png',
+        canales: { tienda_virtual: false, prioridad_tienda: 0 },
       },
       stockMap,
       categoryMap,
-      'precio_mall',
+      'precio_menor',
     )
 
     assert.ok(mapped)
-    assert.equal(mapped.id, '501')
-    assert.equal(mapped.code, 'INTI-501')
-    assert.equal(mapped.barcode, '7771234567890')
-    assert.equal(mapped.name, 'Paracetamol 500 mg')
-    assert.equal(mapped.price, 12)
-    assert.equal(mapped.originalPrice, 15)
-    assert.equal(mapped.stock, 19)
-    assert.equal(mapped.laboratory, 'INTI')
-    assert.equal(mapped.presentation, 'Caja x 20')
-    assert.equal(mapped.unit, 'cja')
-    assert.equal(mapped.featured, true)
-    assert.equal(mapped.requiresPrescription, false)
-    assert.equal(mapped.image, 'https://cdn.ejemplo.bo/paracetamol.jpg')
+    assert.equal(mapped.id, '290132')
+    assert.equal(mapped.code, '7770102000187')
+    assert.equal(mapped.barcode, '7770102000187')
+    assert.equal(mapped.brand, 'BAGO')
+    assert.equal(mapped.laboratory, 'BAGO')
+    assert.equal(mapped.category, 'medicamentos')
+    assert.equal(mapped.subcategoryId, '7847')
+    assert.equal(mapped.subcategory, undefined)
+    assert.equal(mapped.model, undefined)
+    assert.equal(mapped.expirationDate, undefined)
+    assert.equal(mapped.presentation, 'Unidad')
+    assert.equal(mapped.trackInventory, true)
+    assert.equal(mapped.stock, 5)
+    assert.equal(mapped.price, 0)
+    assert.match(mapped.shortDescription, /Betametasona/)
+    assert.match(mapped.description, /\nAcción: Corticoesteroide\./)
+    assert.equal(
+      mapped.image,
+      'https://www.bago.com.bo/wp-content/uploads/2021/10/Cortypiren.png',
+    )
+    assert.equal(categoryMap.has('categoria-1'), false)
     assert.equal('costo' in mapped, false)
+    assert.equal('costo_unitario' in mapped, false)
   })
 
-  it('deriva categorías faltantes y filtra stock por almacén', () => {
-    const { products, categories } = mapControlFacilitoCatalog({
-      categoriesRaw: [],
+  it('mapea subcategoria con nombre, fecha_vencimiento, modelo y stock para no inventariables', () => {
+    const { products } = mapControlFacilitoCatalog({
+      categoriesRaw: [{ id: 5494, nombre: 'medicamentos', imagen: '' }],
       productsRaw: [
         {
-          id: 99,
-          nombre: 'Vitamina C Efervescente',
-          categoria: { id: 7, nombre: 'Vitaminas y Defensas' },
-          precio_menor: 45,
-          fotos: [],
-          costo: 20,
+          id: 501,
+          codigo: 'INTI-501',
+          codigo_barras: '7771234567890',
+          nombre: 'Paracetamol 500 mg',
+          descripcion: 'Alivio rápido para el dolor y la fiebre.',
+          categoria: { id: 5494, nombre: 'medicamentos' },
+          subcategoria: { id: 12, nombre: 'Analgésicos' },
+          unidad: { id: 2, nombre: 'Caja', simbolo: 'cja' },
+          unidades_por_paquete: 20,
+          costo: 7.5,
+          precio_menor: 15,
+          precio_mall: 12,
+          marca: 'INTI',
+          modelo: 'Tabletas recubiertas',
+          fecha_vencimiento: '2027-08-31',
+          inventariable: false,
+          fotos: ['https://cdn.ejemplo.bo/paracetamol.jpg'],
+          canales: { tienda_virtual: true, prioridad_tienda: 1 },
+          producto_controlado: false,
         },
       ],
-      inventoryRaw: [
-        { id_producto: 99, id_almacen: 1, disponible: 8 },
-        { id_producto: 99, id_almacen: 2, disponible: 30 },
-      ],
-      almacenId: '2',
-      priceChannel: 'precio_menor',
+      inventoryRaw: [],
+      priceChannel: 'precio_mall',
     })
 
-    assert.equal(categories.length, 1)
-    assert.equal(categories[0].id, 'vitaminas')
     assert.equal(products.length, 1)
-    assert.equal(products[0].stock, 30)
-    assert.equal(products[0].price, 45)
-    assert.equal(products[0].originalPrice, undefined)
-    assert.equal(products[0].image, '/images/cat-vitaminas.jpg')
-    assert.equal('costo' in products[0], false)
+    const mapped = products[0]
+    assert.equal(mapped.price, 12)
+    assert.equal(mapped.originalPrice, 15)
+    assert.equal(mapped.subcategory, 'Analgésicos')
+    assert.equal(mapped.subcategoryId, '12')
+    assert.equal(mapped.model, 'Tabletas recubiertas')
+    assert.equal(mapped.expirationDate, '2027-08-31')
+    assert.equal(mapped.trackInventory, false)
+    assert.equal(mapped.stock, 99)
+    assert.equal(mapped.presentation, 'Caja x 20')
+    assert.equal(mapped.unit, 'cja')
+  })
+
+  it('emite console.warn solo una vez para el primer producto con precio 0 sin exponer costo', () => {
+    const warnings: unknown[][] = []
+    const originalWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args)
+    }
+
+    try {
+      mapControlFacilitoCatalog({
+        categoriesRaw: [],
+        productsRaw: [
+          {
+            id: 1,
+            nombre: 'Prod Sin Precio 1',
+            costo: 999,
+            costo_unitario: 999,
+            precio_menor: 0,
+            precio_mall: 1,
+            canales: { tienda_virtual: false },
+          },
+          {
+            id: 2,
+            nombre: 'Prod Sin Precio 2',
+            costo: 888,
+            precio_menor: 0,
+            precio_mall: 0,
+          },
+        ],
+        inventoryRaw: [],
+        debug: true,
+      })
+    } finally {
+      console.warn = originalWarn
+    }
+
+    assert.equal(warnings.length, 1)
+    const serialized = JSON.stringify(warnings[0])
+    assert.equal(serialized.includes('Prod Sin Precio 1'), true)
+    assert.equal(serialized.includes('"costo"'), false)
+    assert.equal(serialized.includes('"costo_unitario"'), false)
+    assert.equal(serialized.includes('999'), false)
   })
 })
 
-describe('Netlify Function control-facilito', () => {
+describe('Netlify/Vercel Function control-facilito', () => {
   let server: http.Server
   let mockBaseUrl = ''
   let lastApiKeyHeader = ''
@@ -183,6 +340,7 @@ describe('Netlify Function control-facilito', () => {
                   nombre: 'Ibuprofeno 400 mg',
                   categoria: { id: 1, nombre: 'Medicamentos' },
                   costo: 9.25,
+                  costo_unitario: 9.25,
                   precio_menor: 22,
                   precio_mall: 18,
                   marca: 'Bagó',
@@ -206,8 +364,8 @@ describe('Netlify Function control-facilito', () => {
                   nombre: 'Tensiómetro Digital',
                   categoria: { id: 2, nombre: 'Equipos Médicos' },
                   costo: 140,
-                  precio_menor: 240,
-                  precio_mall: 240,
+                  precio_menor: 0,
+                  precio_mall: 0,
                   marca: 'Omron',
                   fotos: ['https://cdn.ejemplo.bo/tensiometro.jpg'],
                   canales: { tienda_virtual: false },
@@ -240,6 +398,7 @@ describe('Netlify Function control-facilito', () => {
 
   it('devuelve 503 con arreglos vacíos si falta CONTROL_FACILITO_API_KEY', async () => {
     delete process.env.CONTROL_FACILITO_API_KEY
+    delete process.env.CONTROLFACILITOAPI
     process.env.CONTROL_FACILITO_BASE_URL = mockBaseUrl
 
     const response = await handleControlFacilitoRequest(
@@ -256,15 +415,16 @@ describe('Netlify Function control-facilito', () => {
     assert.equal(body.degraded, true)
   })
 
-  it('pagina con cursor, envía X-CF-Api-Key y oculta costo en ?resource=catalog', async () => {
+  it('pagina con cursor, envía X-CF-Api-Key, oculta costo y soporta CONTROL_FACILITO_PRICE_CHANNEL', async () => {
     mode = 'ok'
     process.env.CONTROL_FACILITO_API_KEY = 'cf_live_test_secret_123'
     process.env.CONTROL_FACILITO_BASE_URL = `${mockBaseUrl}/`
+    process.env.CONTROL_FACILITO_PRICE_CHANNEL = 'precio_mall'
     delete process.env.CONTROL_FACILITO_ALMACEN_ID
 
     const response = await handleControlFacilitoRequest(
       new Request(
-        'https://pharma-wasi.netlify.app/.netlify/functions/control-facilito?resource=catalog',
+        'https://pharma-wasi.netlify.app/.netlify/functions/control-facilito?resource=catalog&debug=1',
       ),
     )
 
@@ -274,10 +434,12 @@ describe('Netlify Function control-facilito', () => {
     const text = await response.text()
     assert.equal(text.includes('cf_live_test_secret_123'), false)
     assert.equal(text.includes('"costo"'), false)
+    assert.equal(text.includes('"costo_unitario"'), false)
 
     const body = JSON.parse(text) as {
       products: Array<{ id: string; price: number; originalPrice?: number; stock: number }>
       categories: Array<{ id: string }>
+      debug?: { zeroPriceCount: number; firstZeroPriceRaw: { id: number } | null }
       meta: { productCount: number; categoryCount: number }
     }
     assert.equal(body.products.length, 2)
@@ -287,12 +449,15 @@ describe('Netlify Function control-facilito', () => {
     assert.equal(body.products[0].originalPrice, 22)
     assert.equal(body.products[0].stock, 11)
     assert.equal(body.products[1].stock, 4)
+    assert.equal(body.debug?.zeroPriceCount, 1)
+    assert.equal(body.debug?.firstZeroPriceRaw?.id, 2)
   })
 
   it('soporta ?resource=categories y ?resource=products por separado', async () => {
     mode = 'ok'
     process.env.CONTROL_FACILITO_API_KEY = 'cf_live_test_secret_123'
     process.env.CONTROL_FACILITO_BASE_URL = mockBaseUrl
+    delete process.env.CONTROL_FACILITO_PRICE_CHANNEL
 
     const catRes = await handleControlFacilitoRequest(
       new Request(
@@ -309,9 +474,13 @@ describe('Netlify Function control-facilito', () => {
         'https://pharma-wasi.netlify.app/.netlify/functions/control-facilito?resource=products',
       ),
     )
-    const prodBody = (await prodRes.json()) as { products: unknown[]; categories: unknown[] }
+    const prodBody = (await prodRes.json()) as {
+      products: Array<{ price: number }>
+      categories: unknown[]
+    }
     assert.equal(prodRes.status, 200)
     assert.equal(prodBody.products.length, 2)
+    assert.equal(prodBody.products[0].price, 22)
     assert.equal(prodBody.categories.length, 0)
   })
 

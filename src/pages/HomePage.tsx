@@ -26,6 +26,8 @@ export default function HomePage() {
   const [filters, setFilters] = useState<ProductFilterState>({
     query: '',
     category: 'all',
+    brand: 'all',
+    subcategory: 'all',
     prescription: 'all',
     sort: 'featured',
     onlyOffers: false,
@@ -49,6 +51,8 @@ export default function HomePage() {
     setFilters({
       query,
       category: 'all',
+      brand: 'all',
+      subcategory: 'all',
       prescription: 'all',
       sort: 'featured',
       onlyOffers: false,
@@ -61,6 +65,8 @@ export default function HomePage() {
       setFilters({
         query: '',
         category: 'all',
+        brand: 'all',
+        subcategory: 'all',
         prescription: 'all',
         sort: 'featured',
         onlyOffers: true,
@@ -69,6 +75,8 @@ export default function HomePage() {
       setFilters({
         query: '',
         category: pill,
+        brand: 'all',
+        subcategory: 'all',
         prescription: 'all',
         sort: 'featured',
         onlyOffers: false,
@@ -81,6 +89,8 @@ export default function HomePage() {
     setFilters((prev) => ({
       query: '',
       category: prev.category === categoryId && !prev.onlyOffers ? 'all' : categoryId,
+      brand: 'all',
+      subcategory: 'all',
       prescription: 'all',
       sort: 'featured',
       onlyOffers: false,
@@ -92,6 +102,8 @@ export default function HomePage() {
     setFilters({
       query: '',
       category: 'all',
+      brand: 'all',
+      subcategory: 'all',
       prescription: 'all',
       sort: 'featured',
       onlyOffers: false,
@@ -201,11 +213,34 @@ export default function HomePage() {
               </div>
             </div>
           ) : filteredProducts.length > 0 ? (
-            <div className="home-products__grid">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="home-products__grid">
+                {filteredProducts
+                  .slice(0, hasActiveFilters ? 24 : 12)
+                  .map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+              </div>
+              {filteredProducts.length > (hasActiveFilters ? 24 : 12) && (
+                <div className="home-products__footer">
+                  <Link
+                    to={
+                      filters.query.trim()
+                        ? `/catalogo?q=${encodeURIComponent(filters.query.trim())}`
+                        : filters.onlyOffers
+                          ? '/catalogo?filtro=ofertas'
+                          : filters.category !== 'all'
+                            ? `/catalogo?categoria=${encodeURIComponent(filters.category)}`
+                            : '/catalogo'
+                    }
+                    className="btn btn-secondary"
+                  >
+                    Ver todos los {filteredProducts.length} productos en el catálogo
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
+            </>
           ) : (
             <div className="home-products__empty" role="status">
               <p className="home-products__empty-title">
