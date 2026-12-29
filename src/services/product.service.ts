@@ -1,5 +1,4 @@
 import { APP_CONFIG } from '@/config/app.config';
-import type { Product } from '@/types';
 
 export const isRemoteApiConfigured = Boolean(APP_CONFIG.apiBaseUrl);
 
