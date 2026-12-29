@@ -10,7 +10,17 @@ import './Footer.css'
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
-  const categories = getCategories()
+  {
+    categories.map((category: any) => (
+      <a
+        key={category.id || category.nombre}
+        href={`/categoria/${category.slug || category.id}`}
+      >
+        {category.nombre}
+      </a>
+    ))
+  }
+
   const { openModal } = usePrescriptionModal()
   const whatsappUrl = buildGeneralInquiryUrl()
 
