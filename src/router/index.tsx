@@ -19,6 +19,10 @@ export const appRouter = createBrowserRouter([
     element: <MainLayout />,
     children: [
       { index: true, element: lazyRoute(() => import('@/pages/HomePage')) },
+      {
+        path: 'categorias',
+        element: lazyRoute(() => import('@/pages/CategoriesPage')),
+      },
       { path: 'catalogo', element: lazyRoute(() => import('@/pages/CatalogPage')) },
       {
         path: 'producto/:slug',

@@ -10,7 +10,7 @@ export function buildWhatsAppUrl(message: string): string {
 export function buildGeneralInquiryUrl(topic?: string): string {
   const baseMessage = topic
     ? `Hola ${APP_CONFIG.name}, deseo consultar sobre: ${topic}.`
-    : `Hola ${APP_CONFIG.name}, deseo realizar un pedido o recibir asesoramiento farmacéutico en Cochabamba.`
+    : `Hola ${APP_CONFIG.name}, deseo realizar un pedido o recibir asesoramiento farmacéutico en Sacaba y Cochabamba.`
   return buildWhatsAppUrl(baseMessage)
 }
 
@@ -32,13 +32,9 @@ export function buildCartOrderMessage(
   }
 
   lines.push('')
-  lines.push(`Subtotal: ${formatCurrency(summary.subtotal)}`)
-  lines.push(
-    `Envío estimado: ${
-      summary.shippingCost === 0 ? 'Gratis' : formatCurrency(summary.shippingCost)
-    }`,
-  )
-  lines.push(`*Total: ${formatCurrency(summary.total)}*`)
+  lines.push(`Subtotal productos: ${formatCurrency(summary.subtotal)}`)
+  lines.push('Envío: A coordinar por WhatsApp')
+  lines.push(`*Total productos: ${formatCurrency(summary.total)}*`)
 
   if (summary.hasPrescriptionItems) {
     lines.push('')
@@ -48,7 +44,7 @@ export function buildCartOrderMessage(
   }
 
   lines.push('')
-  lines.push('Entrega en Cochabamba, Bolivia. ¡Gracias!')
+  lines.push('Entrega en Sacaba / Cochabamba, Bolivia. ¡Gracias!')
 
   return lines.join('\n')
 }

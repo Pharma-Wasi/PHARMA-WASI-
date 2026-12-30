@@ -121,21 +121,12 @@ function computeSummary(items: CartItem[]): CartSummary {
     (acc, item) => acc + item.product.price * item.quantity,
     0,
   )
-  const threshold = APP_CONFIG.freeShippingThreshold
-  const qualifiesForFreeShipping = subtotal >= threshold || itemCount === 0
-  const shippingCost = qualifiesForFreeShipping ? 0 : APP_CONFIG.shippingCost
-  const freeShippingRemaining = Math.max(0, threshold - subtotal)
-  const freeShippingProgress =
-    threshold > 0 ? Math.min(100, Math.round((subtotal / threshold) * 100)) : 100
   const hasPrescriptionItems = items.some((item) => item.product.requiresPrescription)
 
   return {
     itemCount,
     subtotal,
-    shippingCost,
-    total: subtotal + shippingCost,
-    freeShippingRemaining,
-    freeShippingProgress,
+    total: subtotal,
     hasPrescriptionItems,
   }
 }

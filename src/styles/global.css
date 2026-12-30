@@ -57,6 +57,30 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.page-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-bottom: 1.1rem;
+}
+
+.page-breadcrumb__link {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+
+.page-breadcrumb__link:hover {
+  text-decoration: underline;
+}
+
+.page-breadcrumb__current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
 .section-header {
   display: flex;
   flex-wrap: wrap;

@@ -1,11 +1,5 @@
-function parsePositiveNumber(raw: string | undefined, fallback: number): number {
-  if (!raw) return fallback
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
-}
-
 /**
- * Constantes centralizadas de fácil edición para Pharma-Wasi (Cochabamba, Bolivia).
+ * Constantes centralizadas de fácil edición para Pharma-Wasi (Sacaba y Cochabamba, Bolivia).
  * Cambia `WHATSAPP_NUMBER` o `STORE_HOURS` aquí (o vía variables de entorno VITE_*)
  * y se actualizarán automáticamente en toda la aplicación.
  */
@@ -16,7 +10,10 @@ export const WHATSAPP_DISPLAY = '+591 76913202'
 
 export const STORE_HOURS =
   import.meta.env.VITE_STORE_HOURS?.trim() ||
-  'Turnos 24h Martes y Viernes • Lun a Dom 07:00 - 22:00'
+  'Horario: Lun a Dom 07:00 - 22:00 | Sacaba, Cochabamba'
+
+export const COPYRIGHT_TEXT =
+  '© 2026 Pharma-Wasi. Todos los derechos reservados.'
 
 export const APP_CONFIG = {
   name: import.meta.env.VITE_APP_NAME?.trim() || 'Pharma-Wasi',
@@ -28,14 +25,10 @@ export const APP_CONFIG = {
     import.meta.env.VITE_CATALOG_API_URL?.trim() ||
     '/.netlify/functions/control-facilito',
   currencySymbol: import.meta.env.VITE_CURRENCY_SYMBOL?.trim() || 'Bs.',
-  freeShippingThreshold: parsePositiveNumber(
-    import.meta.env.VITE_FREE_SHIPPING_THRESHOLD,
-    120,
-  ),
-  shippingCost: parsePositiveNumber(import.meta.env.VITE_SHIPPING_COST, 12),
   cartStorageKey: 'pharma-wasi:cart:v2',
   whatsappNumber: WHATSAPP_NUMBER,
   whatsappDisplay: WHATSAPP_DISPLAY,
+  copyright: COPYRIGHT_TEXT,
   contact: {
     phone: WHATSAPP_DISPLAY,
     whatsapp: WHATSAPP_DISPLAY,

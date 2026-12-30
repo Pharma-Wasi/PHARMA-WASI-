@@ -108,9 +108,14 @@ export function Navbar() {
               </NavLink>
             </li>
             <li>
-              <Link to="/#categorias" className="navbar__link">
+              <NavLink
+                to="/categorias"
+                className={({ isActive }) =>
+                  `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+                }
+              >
                 Categorías
-              </Link>
+              </NavLink>
             </li>
             <li>
               <a
@@ -295,13 +300,15 @@ export function Navbar() {
                   </NavLink>
                 </li>
                 <li>
-                  <Link
-                    to="/#categorias"
+                  <NavLink
+                    to="/categorias"
                     onClick={closeMenus}
-                    className="navbar__mobile-link"
+                    className={({ isActive }) =>
+                      `navbar__mobile-link ${isActive ? 'navbar__mobile-link--active' : ''}`
+                    }
                   >
                     Categorías
-                  </Link>
+                  </NavLink>
                 </li>
                 <li>
                   <a

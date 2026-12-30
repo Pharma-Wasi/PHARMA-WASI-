@@ -107,31 +107,10 @@ export function CartDrawer() {
               <div className="cart-drawer__shipping">
                 <p className="cart-drawer__shipping-text">
                   <Truck size={15} aria-hidden="true" />
-                  {summary.freeShippingRemaining > 0 ? (
-                    <>
-                      Te faltan{' '}
-                      <strong>
-                        {formatCurrency(summary.freeShippingRemaining)}
-                      </strong>{' '}
-                      para envío gratuito en Cochabamba.
-                    </>
-                  ) : (
-                    <strong>¡Tienes envío gratuito en Cochabamba!</strong>
-                  )}
+                  <span>
+                    Envíos a domicilio en Sacaba y Cochabamba.
+                  </span>
                 </p>
-                <div
-                  className="shipping-progress"
-                  role="progressbar"
-                  aria-valuenow={summary.freeShippingProgress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Progreso hacia envío gratuito"
-                >
-                  <span
-                    className="shipping-progress__fill"
-                    style={{ width: `${summary.freeShippingProgress}%` }}
-                  />
-                </div>
               </div>
 
               {summary.hasPrescriptionItems && (
@@ -166,15 +145,13 @@ export function CartDrawer() {
                   <dd>{formatCurrency(summary.subtotal)}</dd>
                 </div>
                 <div className="cart-drawer__row">
-                  <dt>Envío estimado</dt>
-                  <dd>
-                    {summary.shippingCost === 0
-                      ? 'Gratis'
-                      : formatCurrency(summary.shippingCost)}
+                  <dt>Envío</dt>
+                  <dd className="cart-drawer__shipping-note">
+                    A coordinar por WhatsApp
                   </dd>
                 </div>
                 <div className="cart-drawer__row cart-drawer__row--total">
-                  <dt>Total</dt>
+                  <dt>Total productos</dt>
                   <dd className="cart-drawer__total-amount">
                     {formatCurrency(summary.total)}
                   </dd>

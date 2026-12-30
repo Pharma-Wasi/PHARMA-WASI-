@@ -34,7 +34,7 @@ export default function CartPage() {
   useDocumentMeta({
     title: 'Mi carrito',
     description:
-      'Revisa los productos de tu carrito y envía tu pedido por WhatsApp a Farmacia Pharma-Wasi en Cochabamba.',
+      'Revisa los productos de tu carrito y envía tu pedido por WhatsApp a Farmacia Pharma-Wasi en Sacaba y Cochabamba.',
   })
 
   const { items, summary, updateQuantity, removeItem, clearCart } = useCart()
@@ -80,8 +80,9 @@ export default function CartPage() {
           <p className="cart-confirmation__text">
             Gracias, <strong>{confirmation.customerName}</strong>. Registramos tu
             solicitud por <strong>{formatCurrency(confirmation.total)}</strong>{' '}
-            para entrega en <strong>{confirmation.address}</strong> (Cochabamba).
-            Este formulario opera en modo demostración sin cobros en línea.
+            para entrega en <strong>{confirmation.address}</strong> (Sacaba y
+            Cochabamba). Este formulario opera en modo demostración sin cobros en
+            línea.
           </p>
           {confirmation.hasPrescriptionItems && (
             <div className="cart-page__rx-notice" role="note">
@@ -114,7 +115,7 @@ export default function CartPage() {
           <h1 className="cart-page-header__title">Tu carrito</h1>
           <p className="cart-page-header__subtitle">
             Envía tu pedido directamente por WhatsApp o registra tus datos de
-            entrega en Cochabamba.
+            entrega en Sacaba y Cochabamba.
           </p>
         </div>
       </header>
@@ -158,34 +159,11 @@ export default function CartPage() {
               <div className="cart-shipping-card">
                 <p className="cart-shipping-card__text">
                   <Truck size={16} aria-hidden="true" />
-                  {summary.freeShippingRemaining > 0 ? (
-                    <>
-                      Agrega{' '}
-                      <strong>
-                        {formatCurrency(summary.freeShippingRemaining)}
-                      </strong>{' '}
-                      más para obtener envío gratuito en Cochabamba.
-                    </>
-                  ) : (
-                    <strong>
-                      ¡Listo! Tu pedido califica para envío gratuito en
-                      Cochabamba.
-                    </strong>
-                  )}
+                  <span>
+                    Envíos a domicilio en Sacaba y Cochabamba — coordinamos el
+                    costo de envío por WhatsApp al confirmar tu pedido.
+                  </span>
                 </p>
-                <div
-                  className="shipping-progress"
-                  role="progressbar"
-                  aria-valuenow={summary.freeShippingProgress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Progreso de envío gratuito"
-                >
-                  <span
-                    className="shipping-progress__fill"
-                    style={{ width: `${summary.freeShippingProgress}%` }}
-                  />
-                </div>
               </div>
 
               {summary.hasPrescriptionItems && (
@@ -220,15 +198,13 @@ export default function CartPage() {
                   <dd>{formatCurrency(summary.subtotal)}</dd>
                 </div>
                 <div className="cart-summary-card__row">
-                  <dt>Envío estimado</dt>
-                  <dd>
-                    {summary.shippingCost === 0
-                      ? 'Gratis'
-                      : formatCurrency(summary.shippingCost)}
+                  <dt>Envío</dt>
+                  <dd className="cart-summary-card__shipping-note">
+                    A coordinar por WhatsApp
                   </dd>
                 </div>
                 <div className="cart-summary-card__row cart-summary-card__row--total">
-                  <dt>Total</dt>
+                  <dt>Total productos</dt>
                   <dd>{formatCurrency(summary.total)}</dd>
                 </div>
               </dl>
@@ -285,7 +261,7 @@ export default function CartPage() {
 
                 <div>
                   <label htmlFor="checkout-address" className="field-label">
-                    Dirección en Cochabamba
+                    Dirección en Sacaba o Cochabamba
                   </label>
                   <input
                     id="checkout-address"

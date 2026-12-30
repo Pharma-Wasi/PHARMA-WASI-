@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { resolveUnifiedCategoryId } from '@/config/categories'
 import type {
   CategoryInfo,
   Product,
@@ -67,6 +68,14 @@ function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
   }
 }
 
+export function getProductBrandLabel(product: Product): string {
+  const candidate = product.brand?.trim() || product.laboratory?.trim() || ''
+  if (!candidate || normalizeSearchText(candidate) === 'pharma-wasi') {
+    return ''
+  }
+  return candidate
+}
+
 export function useProductCatalog(
   products: Product[],
   filters: ProductFilterState,
@@ -83,21 +92,33 @@ export function useProductCatalog(
     [categories],
   )
 
+  const classifiedProducts = useMemo(
+    () =>
+      products.map((product) => ({
+        product,
+        unifiedCategory: resolveUnifiedCategoryId(product),
+      })),
+    [products],
+  )
+
   const categoryCounts = useMemo(() => {
     const counts = new Map<ProductCategoryId | 'all', number>()
-    counts.set('all', products.length)
-    for (const product of products) {
-      counts.set(product.category, (counts.get(product.category) ?? 0) + 1)
+    counts.set('all', classifiedProducts.length)
+    for (const item of classifiedProducts) {
+      counts.set(
+        item.unifiedCategory,
+        (counts.get(item.unifiedCategory) ?? 0) + 1,
+      )
     }
     return counts
-  }, [products])
+  }, [classifiedProducts])
 
   const availableBrands = useMemo<BrandFacet[]>(() => {
     const counts = new Map<string, number>()
     for (const product of products) {
-      const brand = product.brand?.trim()
-      if (!brand) continue
-      counts.set(brand, (counts.get(brand) ?? 0) + 1)
+      const label = getProductBrandLabel(product)
+      if (!label) continue
+      counts.set(label, (counts.get(label) ?? 0) + 1)
     }
     return Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
@@ -139,6 +160,7 @@ export function useProductCatalog(
   }, [products])
 
   const activeBrand = filters.brand && filters.brand !== 'all' ? filters.brand : ''
+  const activeBrandsKey = (filters.brands ?? []).join('|')
   const activeSubcategory =
     filters.subcategory && filters.subcategory !== 'all'
       ? filters.subcategory
@@ -146,76 +168,96 @@ export function useProductCatalog(
 
   const { filteredProducts, isOffersFallback } = useMemo(() => {
     const normalizedQuery = normalizeSearchText(filters.query)
-    const normalizedBrand = normalizeSearchText(activeBrand)
     const normalizedSubcategory = normalizeSearchText(activeSubcategory)
+    const selectedBrandsSet = new Set(
+      (activeBrandsKey ? activeBrandsKey.split('|') : [])
+        .concat(activeBrand ? [activeBrand] : [])
+        .map((brand) => normalizeSearchText(brand))
+        .filter(Boolean),
+    )
 
-    const baseMatched = products.filter((product) => {
-      if (filters.category !== 'all' && product.category !== filters.category) {
-        return false
-      }
-
-      if (normalizedBrand) {
-        if (normalizeSearchText(product.brand ?? '') !== normalizedBrand) {
+    const baseMatched = classifiedProducts
+      .filter(({ product, unifiedCategory }) => {
+        if (filters.category !== 'all' && unifiedCategory !== filters.category) {
           return false
         }
-      }
 
-      if (normalizedSubcategory) {
-        const matchesName =
-          normalizeSearchText(product.subcategory ?? '') === normalizedSubcategory
-        const matchesId =
-          normalizeSearchText(product.subcategoryId ?? '') === normalizedSubcategory
-        if (!matchesName && !matchesId) {
+        if (selectedBrandsSet.size > 0) {
+          const brandNorm = normalizeSearchText(getProductBrandLabel(product))
+          if (!selectedBrandsSet.has(brandNorm)) {
+            return false
+          }
+        }
+
+        if (normalizedSubcategory) {
+          const matchesName =
+            normalizeSearchText(product.subcategory ?? '') ===
+            normalizedSubcategory
+          const matchesId =
+            normalizeSearchText(product.subcategoryId ?? '') ===
+            normalizedSubcategory
+          if (!matchesName && !matchesId) {
+            return false
+          }
+        }
+
+        if (filters.prescription === 'otc' && product.requiresPrescription) {
           return false
         }
-      }
 
-      if (filters.prescription === 'otc' && product.requiresPrescription) {
-        return false
-      }
-
-      if (filters.prescription === 'rx' && !product.requiresPrescription) {
-        return false
-      }
-
-      if (normalizedQuery.length > 0) {
-        if (normalizedQuery === 'sin receta') {
-          return !product.requiresPrescription
+        if (filters.prescription === 'rx' && !product.requiresPrescription) {
+          return false
         }
 
-        const prescriptionTerms = product.requiresPrescription
-          ? 'con receta medica prescripcion rx'
-          : 'venta libre otc'
-        const categoryTerms = categoryLabelMap.get(product.category) ?? product.category
-        const searchable = normalizeSearchText(
-          [
-            product.name,
-            product.code ?? '',
-            product.barcode ?? '',
-            product.brand ?? '',
-            product.subcategory ?? '',
-            product.model ?? '',
-            product.activeIngredient,
-            product.laboratory,
-            product.shortDescription,
-            product.description,
-            product.presentation,
-            categoryTerms,
-            prescriptionTerms,
-          ].join(' '),
-        )
-        return searchable.includes(normalizedQuery)
-      }
+        if (normalizedQuery.length > 0) {
+          if (normalizedQuery === 'sin receta') {
+            return !product.requiresPrescription
+          }
 
-      return true
-    })
+          const prescriptionTerms = product.requiresPrescription
+            ? 'con receta medica prescripcion rx'
+            : 'venta libre otc'
+          const categoryTerms =
+            categoryLabelMap.get(unifiedCategory) ?? unifiedCategory
+          const searchable = normalizeSearchText(
+            [
+              product.name,
+              product.code ?? '',
+              product.barcode ?? '',
+              product.brand ?? '',
+              product.subcategory ?? '',
+              product.model ?? '',
+              product.activeIngredient,
+              product.laboratory,
+              product.shortDescription,
+              product.description,
+              product.presentation,
+              categoryTerms,
+              prescriptionTerms,
+            ].join(' '),
+          )
+          return searchable.includes(normalizedQuery)
+        }
+
+        return true
+      })
+      .map((item) => item.product)
 
     let working = baseMatched
     let offersFallback = false
 
     if (filters.onlyByUnit) {
-      const unitMatches = baseMatched.filter(isUnitProduct)
-      working = unitMatches.length > 0 ? unitMatches : baseMatched
+      const unitMatches = working.filter(isUnitProduct)
+      working = unitMatches.length > 0 ? unitMatches : working
+    }
+
+    if (filters.onlyFeatured) {
+      const featuredMatches = working.filter(
+        (product) => product.featured || product.price > 0,
+      )
+      if (featuredMatches.length > 0) {
+        working = featuredMatches
+      }
     }
 
     if (filters.onlyOffers) {
@@ -237,15 +279,17 @@ export function useProductCatalog(
       isOffersFallback: offersFallback,
     }
   }, [
-    products,
+    classifiedProducts,
     categoryLabelMap,
     filters.query,
     filters.category,
     activeBrand,
+    activeBrandsKey,
     activeSubcategory,
     filters.prescription,
     filters.sort,
     filters.onlyOffers,
+    filters.onlyFeatured,
     filters.onlyByUnit,
   ])
 
@@ -253,10 +297,12 @@ export function useProductCatalog(
     filters.query.trim().length > 0 ||
     filters.category !== 'all' ||
     Boolean(activeBrand) ||
+    Boolean(activeBrandsKey) ||
     Boolean(activeSubcategory) ||
     filters.prescription !== 'all' ||
     filters.sort !== 'featured' ||
     Boolean(filters.onlyOffers) ||
+    Boolean(filters.onlyFeatured) ||
     Boolean(filters.onlyByUnit)
 
   return {

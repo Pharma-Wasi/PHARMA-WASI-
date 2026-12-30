@@ -5,10 +5,15 @@ import { useNavigate } from 'react-router-dom'
 import { APP_CONFIG } from '@/config/app.config'
 import './HeroSection.css'
 
-const TRUST_INDICATORS = [
+const TRUST_ROW_PRIMARY = [
   'Envíos rápidos en Sacaba y Cochabamba',
   'Atención farmacéutica profesional',
-  'Turnos 24h: Martes y Viernes',
+] as const
+
+const TRUST_ROW_SECONDARY = [
+  'Control de presión arterial',
+  'Control de peso',
+  'Control de glucosa',
 ] as const
 
 export function HeroSection() {
@@ -87,19 +92,34 @@ export function HeroSection() {
             </button>
           </form>
 
-          <ul className="hero__trust" aria-label="Garantías de Pharma-Wasi">
-            {TRUST_INDICATORS.map((label) => (
-              <li key={label} className="hero__trust-item">
-                <Check
-                  size={15}
-                  strokeWidth={2.8}
-                  className="hero__trust-check"
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="hero__trust-groups" aria-label="Servicios y beneficios de Pharma-Wasi">
+            <ul className="hero__trust-row">
+              {TRUST_ROW_PRIMARY.map((label) => (
+                <li key={label} className="hero__trust-item">
+                  <Check
+                    size={15}
+                    strokeWidth={2.8}
+                    className="hero__trust-check"
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+            <ul className="hero__trust-row">
+              {TRUST_ROW_SECONDARY.map((label) => (
+                <li key={label} className="hero__trust-item">
+                  <Check
+                    size={15}
+                    strokeWidth={2.8}
+                    className="hero__trust-check"
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 

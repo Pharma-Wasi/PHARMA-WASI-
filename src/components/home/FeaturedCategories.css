@@ -1,0 +1,105 @@
+.featured-cats {
+  padding-block: clamp(1.85rem, 3.2vw, 2.5rem) clamp(1.25rem, 2.2vw, 1.8rem);
+  background-color: #ffffff;
+}
+
+.featured-cats__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: var(--space-5);
+}
+
+.featured-cats__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.featured-cats__subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.featured-cats__all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-secondary);
+  white-space: nowrap;
+  transition:
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.featured-cats__all-link:hover {
+  color: var(--color-secondary-hover);
+  transform: translateX(2px);
+}
+
+.featured-cats__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.featured-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1.05rem 0.7rem;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 8px rgba(10, 37, 64, 0.03);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.featured-cat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.featured-cat-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.featured-cat-card__label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .featured-cats__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+}
+
+@media (min-width: 1080px) {
+  .featured-cats__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .featured-cat-card {
+    padding: 1.1rem 0.65rem;
+  }
+}

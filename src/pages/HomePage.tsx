@@ -2,9 +2,8 @@ import { ArrowRight, MessageCircle, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { HeroSection } from '@/components/hero/HeroSection'
-import { AboutBand } from '@/components/home/AboutBand'
+import { FeaturedCategories } from '@/components/home/FeaturedCategories'
 import { InstantOrderCard } from '@/components/home/InstantOrderCard'
-import { QuickCategories } from '@/components/home/QuickCategories'
 import { APP_CONFIG } from '@/config/app.config'
 import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -44,7 +43,7 @@ export default function HomePage() {
     <>
       <HeroSection />
 
-      <QuickCategories />
+      <FeaturedCategories />
 
       <section
         id="productos-destacados"
@@ -81,7 +80,11 @@ export default function HomePage() {
             ) : featuredProducts.length > 0 ? (
               <div className="home-featured__grid">
                 {featuredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} compact />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    variant="compact"
+                  />
                 ))}
               </div>
             ) : (
@@ -118,8 +121,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      <AboutBand />
     </>
   )
 }

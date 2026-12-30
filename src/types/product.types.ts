@@ -67,9 +67,11 @@ export interface ProductFilterState {
   query: string
   category: ProductCategoryId | 'all'
   brand?: string | 'all'
+  brands?: string[]
   subcategory?: string | 'all'
   prescription: PrescriptionFilter
   sort: ProductSortOption
   onlyOffers?: boolean
+  onlyFeatured?: boolean
   onlyByUnit?: boolean
 }

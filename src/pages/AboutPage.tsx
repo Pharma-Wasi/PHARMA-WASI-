@@ -39,7 +39,7 @@ export default function AboutPage() {
   useDocumentMeta({
     title: 'Nosotros',
     description:
-      'Conoce la historia, valores y ubicación de Farmacia Pharma-Wasi en Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad.',
+      'Conoce la historia, valores y ubicación de Farmacia Pharma-Wasi en Sacaba y Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad.',
   })
 
   const whatsappUrl = buildGeneralInquiryUrl()
@@ -53,9 +53,9 @@ export default function AboutPage() {
             <h1 className="about-hero__title">{APP_CONFIG.slogan}</h1>
             <p className="about-hero__text">
               En <strong>{APP_CONFIG.name}</strong> unimos atención farmacéutica
-              profesional con la cercanía del cuidado familiar en Cochabamba.
-              Puedes cotizar tus recetas médicas, consultar con nuestros
-              farmacéuticos y recibir tu pedido directo en casa.
+              profesional con la cercanía del cuidado familiar en Sacaba y
+              Cochabamba. Puedes cotizar tus recetas médicas, consultar con
+              nuestros farmacéuticos y recibir tu pedido directo en casa.
             </p>
             <div className="about-hero__actions">
               <Link to="/catalogo" className="btn btn-primary btn-lg">
@@ -110,7 +110,7 @@ export default function AboutPage() {
           <div>
             <span className="section-eyebrow">Visítanos o escríbenos</span>
             <h2 id="contact-heading" className="section-title">
-              Estamos en Cochabamba para orientarte
+              Estamos en Sacaba y Cochabamba para orientarte
             </h2>
             <p className="section-subtitle">
               Atendemos consultas sobre disponibilidad, precios en Bolivianos

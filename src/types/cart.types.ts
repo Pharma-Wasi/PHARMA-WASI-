@@ -13,10 +13,7 @@ export interface CartState {
 export interface CartSummary {
   itemCount: number
   subtotal: number
-  shippingCost: number
   total: number
-  freeShippingRemaining: number
-  freeShippingProgress: number
   hasPrescriptionItems: boolean
 }
 

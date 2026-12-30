@@ -63,9 +63,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
   font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--color-text);
+  line-height: 1.45;
 }
 
 .cart-shipping-card__text svg {
@@ -125,8 +126,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+}
+
+.cart-summary-card__shipping-note {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-secondary);
+  text-align: right;
 }
 
 .cart-summary-card__row--total {
