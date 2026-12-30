@@ -75,23 +75,78 @@ describe('parsePriceNumber & resolvePricing', () => {
     )
   })
 
-  it('NUNCA usa costo ni costo_unitario y omite precio_mall=1 si tienda_virtual está inactiva', () => {
+  it('NUNCA usa costo, costo_unitario, costo_unit, precio_mayor ni 4526 (Por Mayor) y omite precio_mall=1 inactivo', () => {
     const resolved = resolvePricing(
       {
         id: 290129,
         costo: 90,
         costo_unitario: 90,
+        costo_unit: 90,
         precio_menor: 0,
-        precio_mayor: 0,
+        precio_mayor: 50,
         precio_autoservicio: 0,
         precio_api: null,
         precio_mall: 1,
+        precios: [
+          {
+            id_sucursal: 2894,
+            id_tipo_precio: 4526,
+            nombre: 'Por Mayor',
+            precio: 48,
+          },
+        ],
         canales: { tienda_virtual: false },
       },
-      { preferredChannel: 'precio_menor' },
+      { preferredChannel: 'precio_menor', sucursalId: '2894', priceTypeId: '4525' },
     )
     assert.equal(resolved.price, 0)
     assert.equal(resolved.source, 'none')
+  })
+
+  it('prioriza id_sucursal=2894 + id_tipo_precio=4525 en arreglos incluso sin campo nombre', () => {
+    const resolved = resolvePricing(
+      {
+        id: 300,
+        precios: [
+          { id_sucursal: 9999, id_tipo_precio: 4525, precio: '60,00' },
+          { id_sucursal: 2894, id_tipo_precio: 4526, nombre: 'Por Mayor', precio: '35,00' },
+          { id_sucursal: 2894, id_tipo_precio: 4525, precio: '44,50' },
+        ],
+        precio_mayor: 35,
+      },
+      { sucursalId: '2894', priceTypeId: '4525' },
+    )
+    assert.equal(resolved.price, 44.5)
+    assert.equal(resolved.source, 'precios:sucursal:2894:tipo:4525')
+  })
+
+  it('soporta formatos de diccionario anidado por sucursal y clave plana de plantilla Control Facilito', () => {
+    const fromDict = resolvePricing(
+      {
+        id: 301,
+        precios: {
+          '2894': {
+            '4525': '38,50',
+            '4526': '30,00',
+          },
+        },
+      },
+      { sucursalId: '2894', priceTypeId: '4525' },
+    )
+    assert.equal(fromDict.price, 38.5)
+    assert.equal(fromDict.source, 'precios:sucursal:2894:tipo:4525')
+
+    const fromFlat = resolvePricing(
+      {
+        id: 302,
+        'Precio_Sucursal central|2894|Contado|4525': '42,90',
+        'Precio_Sucursal central|2894|Por Mayor|4526': '35,00',
+        costo_unit: '20,00',
+      } as Record<string, unknown>,
+      { sucursalId: '2894', priceTypeId: '4525' },
+    )
+    assert.equal(fromFlat.price, 42.9)
+    assert.equal(fromFlat.source, 'flat:sucursal:2894:tipo:4525')
   })
 })
 
@@ -476,6 +531,7 @@ describe('Netlify/Vercel Function control-facilito', () => {
                   categoria: { id: 1, nombre: 'Medicamentos' },
                   costo: 9.25,
                   costo_unitario: 9.25,
+                  costo_unit: 9.25,
                   precio_menor: 22,
                   precio_mall: 18,
                   marca: 'Bagó',
@@ -570,11 +626,14 @@ describe('Netlify/Vercel Function control-facilito', () => {
     assert.equal(text.includes('cf_live_test_secret_123'), false)
     assert.equal(text.includes('"costo"'), false)
     assert.equal(text.includes('"costo_unitario"'), false)
+    assert.equal(text.includes('"costo_unit"'), false)
 
     const body = JSON.parse(text) as {
       products: Array<{ id: string; price: number; originalPrice?: number; stock: number }>
       categories: Array<{ id: string }>
       debug?: {
+        sucursalId?: string
+        priceTypeId?: string
         empresa?: { id: number; nombre: string } | null
         categoryBreakdown?: Record<string, number>
         zeroPriceCount: number
@@ -589,6 +648,8 @@ describe('Netlify/Vercel Function control-facilito', () => {
     assert.equal(body.products[0].originalPrice, 22)
     assert.equal(body.products[0].stock, 11)
     assert.equal(body.products[1].stock, 4)
+    assert.equal(body.debug?.sucursalId, '2894')
+    assert.equal(body.debug?.priceTypeId, '4525')
     assert.deepEqual(body.debug?.empresa, {
       id: 2322,
       nombre: 'Pharma-Wasi',

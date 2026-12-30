@@ -1,8 +1,11 @@
 export type PriceChannel =
   | 'precio_mall'
   | 'precio_menor'
-  | 'precio_mayor'
   | 'precio_autoservicio'
+
+export const DEFAULT_SUCURSAL_ID = '2894'
+export const DEFAULT_CONTADO_PRICE_TYPE_ID = '4525'
+export const IGNORED_WHOLESALE_PRICE_TYPE_ID = '4526'
 
 export interface ControlFacilitoCategoryRaw {
   id?: number | string | null
@@ -17,6 +20,12 @@ export interface ControlFacilitoSubcategoryRaw {
 }
 
 export interface ControlFacilitoPriceEntryRaw {
+  id?: number | string | null
+  id_tipo_precio?: number | string | null
+  tipo_precio_id?: number | string | null
+  id_lista?: number | string | null
+  lista_id?: number | string | null
+  id_precio?: number | string | null
   nombre?: string | null
   tipo?: string | null
   tipo_precio?: string | null
@@ -61,6 +70,7 @@ export interface ControlFacilitoProductRaw {
   sucursal_id?: number | string | null
   costo?: number | string | null
   costo_unitario?: number | string | null
+  costo_unit?: number | string | null
   precio_menor?: number | string | null
   precio_mayor?: number | string | null
   precio_mall?: number | string | null
@@ -69,11 +79,11 @@ export interface ControlFacilitoProductRaw {
   precio_api?: number | string | null
   precio?: number | string | null
   precio_venta?: number | string | null
-  precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
-  listas_precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
-  precios_sucursal?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
-  precios_venta?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
-  tipos_precio?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | null
+  precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | Record<string, unknown> | null
+  listas_precios?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | Record<string, unknown> | null
+  precios_sucursal?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | Record<string, unknown> | null
+  precios_venta?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | Record<string, unknown> | null
+  tipos_precio?: ReadonlyArray<ControlFacilitoPriceEntryRaw> | Record<string, unknown> | null
   inventariable?: boolean | null
   cantidad?: number | string | null
   cantidad_minima?: number | string | null
@@ -162,6 +172,7 @@ export interface MappedProduct {
 export interface ResolvePricingOptions {
   preferredChannel?: PriceChannel
   sucursalId?: string
+  priceTypeId?: string
 }
 
 export interface ResolvedPricing {
@@ -173,7 +184,6 @@ export interface ResolvedPricing {
 const VALID_PRICE_CHANNELS: ReadonlySet<string> = new Set<PriceChannel>([
   'precio_mall',
   'precio_menor',
-  'precio_mayor',
   'precio_autoservicio',
 ])
 
@@ -584,6 +594,27 @@ function resolvePriceChannel(rawChannel?: string): PriceChannel {
   return 'precio_menor'
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function hasDelimitedToken(text: string, token: string): boolean {
+  if (!token) return false
+  return new RegExp(`(?:^|\\D)${escapeRegExp(token)}(?:\\D|$)`).test(text)
+}
+
+function getPriceEntryTypeId(entry: ControlFacilitoPriceEntryRaw): string {
+  const rawId =
+    entry.id_tipo_precio ??
+    entry.tipo_precio_id ??
+    entry.id_lista ??
+    entry.lista_id ??
+    entry.id_precio ??
+    entry.id
+  if (rawId === undefined || rawId === null) return ''
+  return String(rawId).trim()
+}
+
 function getPriceEntryLabel(entry: ControlFacilitoPriceEntryRaw): string {
   const rawLabel =
     entry.nombre ??
@@ -594,6 +625,13 @@ function getPriceEntryLabel(entry: ControlFacilitoPriceEntryRaw): string {
     entry.descripcion ??
     ''
   return typeof rawLabel === 'string' ? stripAccents(rawLabel).toLowerCase() : ''
+}
+
+function isWholesaleEntry(entry: ControlFacilitoPriceEntryRaw): boolean {
+  return (
+    getPriceEntryTypeId(entry) === IGNORED_WHOLESALE_PRICE_TYPE_ID ||
+    getPriceEntryLabel(entry).includes('mayor')
+  )
 }
 
 function getPriceEntryAmount(entry: ControlFacilitoPriceEntryRaw): number | null {
@@ -615,44 +653,226 @@ function entryMatchesBranch(
   return String(rawBranch).trim() === targetBranch
 }
 
+function extractAmountFromUnknownLeaf(value: unknown): number | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const entry = value as ControlFacilitoPriceEntryRaw
+    if (isWholesaleEntry(entry)) return null
+    return getPriceEntryAmount(entry)
+  }
+  return toPositivePrice(value)
+}
+
+function extractContadoFromObjectMap(
+  obj: Record<string, unknown>,
+  targetBranch: string,
+  targetPriceTypeId: string,
+  sourcePrefix: string,
+): ResolvedPricing | null {
+  // Si viene anidado por id de sucursal: { "2894": { "4525": "38,50", "4526": "30,00" } }
+  const branchNode = obj[targetBranch]
+  if (branchNode && typeof branchNode === 'object' && !Array.isArray(branchNode)) {
+    const nested = extractContadoFromObjectMap(
+      branchNode as Record<string, unknown>,
+      targetBranch,
+      targetPriceTypeId,
+      `${sourcePrefix}:sucursal:${targetBranch}`,
+    )
+    if (nested) return nested
+  }
+
+  // Coincidencia exacta por id_tipo_precio ("4525")
+  if (
+    targetPriceTypeId &&
+    targetPriceTypeId !== IGNORED_WHOLESALE_PRICE_TYPE_ID &&
+    Object.hasOwn(obj, targetPriceTypeId)
+  ) {
+    const amount = extractAmountFromUnknownLeaf(obj[targetPriceTypeId])
+    if (amount !== null) {
+      return { price: amount, source: `${sourcePrefix}:tipo:${targetPriceTypeId}` }
+    }
+  }
+
+  // Coincidencia por etiqueta "contado" (excluyendo siempre "mayor", "costo" y "4526")
+  for (const [key, val] of Object.entries(obj)) {
+    const normalizedKey = stripAccents(key).toLowerCase()
+    if (
+      normalizedKey.includes('costo') ||
+      normalizedKey.includes('mayor') ||
+      hasDelimitedToken(normalizedKey, IGNORED_WHOLESALE_PRICE_TYPE_ID)
+    ) {
+      continue
+    }
+
+    const matchesTypeToken = hasDelimitedToken(normalizedKey, targetPriceTypeId)
+    if (!matchesTypeToken && !normalizedKey.includes('contado')) continue
+
+    const amount = extractAmountFromUnknownLeaf(val)
+    if (amount !== null) {
+      return {
+        price: amount,
+        source: `${sourcePrefix}:contado`,
+      }
+    }
+  }
+
+  return null
+}
+
+function extractContadoFromFlatKeys(
+  raw: ControlFacilitoProductRaw,
+  targetBranch: string,
+  targetPriceTypeId: string,
+): ResolvedPricing | null {
+  let typeOnlyMatch: ResolvedPricing | null = null
+  let contadoLabelMatch: ResolvedPricing | null = null
+
+  for (const [key, value] of Object.entries(
+    raw as unknown as Record<string, unknown>,
+  )) {
+    const normalizedKey = stripAccents(key).toLowerCase()
+    if (
+      normalizedKey === 'precio_contado' ||
+      normalizedKey === 'precio_venta' ||
+      normalizedKey === 'precio_api' ||
+      normalizedKey === 'precio_menor' ||
+      normalizedKey === 'precio_mall' ||
+      normalizedKey === 'precio_autoservicio' ||
+      normalizedKey === 'precio'
+    ) {
+      continue
+    }
+
+    if (
+      normalizedKey.includes('costo') ||
+      normalizedKey.includes('mayor') ||
+      hasDelimitedToken(normalizedKey, IGNORED_WHOLESALE_PRICE_TYPE_ID)
+    ) {
+      continue
+    }
+
+    const looksLikePriceKey =
+      normalizedKey.includes('precio') || normalizedKey.includes('contado')
+    if (!looksLikePriceKey) continue
+
+    const hasBranch = hasDelimitedToken(normalizedKey, targetBranch)
+    const hasTypeId = hasDelimitedToken(normalizedKey, targetPriceTypeId)
+    const hasContado = normalizedKey.includes('contado')
+    if (!hasTypeId && !hasContado) continue
+
+    const amount = toPositivePrice(value)
+    if (amount === null) continue
+
+    if (hasBranch && hasTypeId) {
+      return {
+        price: amount,
+        source: `flat:sucursal:${targetBranch}:tipo:${targetPriceTypeId}`,
+      }
+    }
+    if (hasBranch && hasContado) {
+      return {
+        price: amount,
+        source: `flat:sucursal:${targetBranch}:contado`,
+      }
+    }
+    if (hasTypeId && !typeOnlyMatch) {
+      typeOnlyMatch = { price: amount, source: `flat:tipo:${targetPriceTypeId}` }
+    } else if (hasContado && !contadoLabelMatch) {
+      contadoLabelMatch = { price: amount, source: 'flat:contado' }
+    }
+  }
+
+  return typeOnlyMatch ?? contadoLabelMatch
+}
+
 /**
- * Resuelve el precio público de venta priorizando siempre la lista/campo "Contado"
- * y descartando ceros, nulos, vacíos o el costo de compra (`costo`/`costo_unitario`).
+ * Resuelve el precio público de venta priorizando exclusivamente "Contado"
+ * (sucursal 2894 - Sucursal central, tipo de precio 4525) y descartando siempre
+ * "Por Mayor" (4526), `precio_mayor`, ceros, vacíos y costos (`costo`/`costo_unitario`/`costo_unit`).
  */
 export function resolvePricing(
   raw: ControlFacilitoProductRaw,
   options: ResolvePricingOptions = {},
 ): ResolvedPricing {
   const preferredChannel = options.preferredChannel ?? 'precio_menor'
-  const targetBranch = options.sucursalId?.trim() || ''
+  const targetBranch = options.sucursalId?.trim() || DEFAULT_SUCURSAL_ID
+  const targetPriceTypeId =
+    options.priceTypeId?.trim() || DEFAULT_CONTADO_PRICE_TYPE_ID
 
-  // Regla 1: Buscar "Contado" (sin distinguir mayúsculas/acentos) en listas de precios
-  let anyContadoPrice: number | null = null
+  // Regla 1: Buscar tipo 4525 / "Contado" en listas o diccionarios de precios
+  let bestArrayCandidate: { rank: number; result: ResolvedPricing } | null = null
+
   for (const listKey of PRICE_LIST_KEYS) {
     const list = raw[listKey]
-    if (!Array.isArray(list)) continue
+    if (!list) continue
 
-    for (const entry of list) {
-      if (!entry || typeof entry !== 'object') continue
-      if (!getPriceEntryLabel(entry).includes('contado')) continue
+    if (Array.isArray(list)) {
+      for (const entry of list) {
+        if (!entry || typeof entry !== 'object') continue
+        if (isWholesaleEntry(entry)) continue
 
-      const amount = getPriceEntryAmount(entry)
-      if (amount === null) continue
+        const entryTypeId = getPriceEntryTypeId(entry)
+        const matchesTypeId =
+          Boolean(targetPriceTypeId) && entryTypeId === targetPriceTypeId
+        const matchesContadoLabel = getPriceEntryLabel(entry).includes('contado')
+        if (!matchesTypeId && !matchesContadoLabel) continue
 
-      if (targetBranch && entryMatchesBranch(entry, targetBranch)) {
-        return { price: amount, source: `${listKey}:contado:sucursal` }
+        const amount = getPriceEntryAmount(entry)
+        if (amount === null) continue
+
+        const matchesBranch =
+          Boolean(targetBranch) && entryMatchesBranch(entry, targetBranch)
+
+        if (matchesBranch && matchesTypeId) {
+          return {
+            price: amount,
+            source: `${listKey}:sucursal:${targetBranch}:tipo:${targetPriceTypeId}`,
+          }
+        }
+
+        const rank =
+          matchesBranch && matchesContadoLabel
+            ? 2
+            : matchesTypeId
+              ? 3
+              : 4
+
+        if (!bestArrayCandidate || rank < bestArrayCandidate.rank) {
+          const source =
+            rank === 2
+              ? `${listKey}:sucursal:${targetBranch}:contado`
+              : rank === 3
+                ? `${listKey}:tipo:${targetPriceTypeId}`
+                : `${listKey}:contado`
+          bestArrayCandidate = { rank, result: { price: amount, source } }
+        }
       }
-      if (anyContadoPrice === null) {
-        anyContadoPrice = amount
+    } else if (typeof list === 'object') {
+      const objectMatch = extractContadoFromObjectMap(
+        list as Record<string, unknown>,
+        targetBranch,
+        targetPriceTypeId,
+        listKey,
+      )
+      if (objectMatch) {
+        return objectMatch
       }
     }
   }
 
-  if (anyContadoPrice !== null) {
-    return { price: anyContadoPrice, source: 'contado:lista' }
+  if (bestArrayCandidate) {
+    return bestArrayCandidate.result
   }
 
-  // Regla 2: Propiedades directas de venta / Contado / API
+  // Regla 2: Claves planas dinámicas (ej. "Precio_Sucursal central|2894|Contado|4525") y propiedades directas
+  const flatMatch = extractContadoFromFlatKeys(
+    raw,
+    targetBranch,
+    targetPriceTypeId,
+  )
+  if (flatMatch) {
+    return flatMatch
+  }
+
   const directCandidates: ReadonlyArray<{ source: string; value: unknown }> = [
     { source: 'precio_contado', value: raw.precio_contado },
     { source: 'precio_venta', value: raw.precio_venta },
@@ -665,14 +885,13 @@ export function resolvePricing(
     }
   }
 
-  // Regla 3: Respaldo por canales de venta de Control Facilito v1
+  // Regla 3: Respaldo por canales minoristas de Control Facilito v1 (NUNCA `precio_mayor`)
   const channelOrder: PriceChannel[] = Array.from(
     new Set<PriceChannel>([
       preferredChannel,
       'precio_menor',
       'precio_mall',
       'precio_autoservicio',
-      'precio_mayor',
     ]),
   )
 
@@ -710,13 +929,13 @@ export function resolvePricing(
     return { price: genericPrice, source: 'precio' }
   }
 
-  // Regla 4: Nunca usar `costo` ni `costo_unitario` como precio de venta al público
+  // Regla 4: Nunca usar `precio_mayor`, `4526`, `costo`, `costo_unitario` ni `costo_unit`
   return { price: 0, source: 'none' }
 }
 
 /**
  * Devuelve únicamente campos de precio y sucursal seguros para diagnóstico,
- * excluyendo explícitamente `costo` y `costo_unitario`.
+ * excluyendo explícitamente `costo`, `costo_unitario` y `costo_unit`.
  */
 export function extractSafeRawPricingSnapshot(
   raw: ControlFacilitoProductRaw,
@@ -749,6 +968,20 @@ export function extractSafeRawPricingSnapshot(
       snapshot[key] = raw[key]
     }
   }
+
+  for (const [key, value] of Object.entries(
+    raw as unknown as Record<string, unknown>,
+  )) {
+    const normalizedKey = stripAccents(key).toLowerCase()
+    if (normalizedKey.includes('costo')) continue
+    if (
+      !(key in snapshot) &&
+      (normalizedKey.includes('precio') || normalizedKey.includes('contado'))
+    ) {
+      snapshot[key] = value
+    }
+  }
+
   return snapshot
 }
 
@@ -835,6 +1068,7 @@ export function mapControlFacilitoProduct(
   priceChannel?: string,
   rawCategoryIdMap?: Map<string, string>,
   sucursalId?: string,
+  priceTypeId?: string,
 ): MappedProduct | null {
   const rawName = typeof raw.nombre === 'string' ? raw.nombre.trim() : ''
   const rawId = raw.id ?? raw.codigo
@@ -883,6 +1117,7 @@ export function mapControlFacilitoProduct(
   const { price, originalPrice } = resolvePricing(raw, {
     preferredChannel,
     sucursalId,
+    priceTypeId,
   })
 
   const trackInventory = raw.inventariable !== false
@@ -938,7 +1173,7 @@ export function mapControlFacilitoProduct(
   const nameSlug = slugify(rawName) || 'producto'
   const slug = `${nameSlug}-${slugify(id) || id}`
 
-  // Nota de seguridad: `costo` y `costo_unitario` nunca se copian ni exponen al frontend.
+  // Nota de seguridad: `costo`, `costo_unitario` y `costo_unit` nunca se exponen al frontend.
   const mapped: MappedProduct = {
     id,
     slug,
@@ -983,6 +1218,7 @@ export function mapControlFacilitoCatalog(input: {
   inventoryRaw: ReadonlyArray<ControlFacilitoInventoryRaw>
   almacenId?: string
   sucursalId?: string
+  priceTypeId?: string
   priceChannel?: string
   debug?: boolean
 }): { products: MappedProduct[]; categories: MappedCategory[] } {
@@ -1020,6 +1256,7 @@ export function mapControlFacilitoCatalog(input: {
       input.priceChannel,
       rawCategoryIdMap,
       input.sucursalId,
+      input.priceTypeId,
     )
     if (mappedProduct) {
       if (mappedProduct.price === 0 && !loggedZeroPrice && shouldLogZeroPrice) {

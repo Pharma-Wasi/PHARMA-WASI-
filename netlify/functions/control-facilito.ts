@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CONTADO_PRICE_TYPE_ID,
+  DEFAULT_SUCURSAL_ID,
   extractSafeRawPricingSnapshot,
   mapControlFacilitoCatalog,
 } from '../lib/controlFacilitoMapper.js'
@@ -31,6 +33,7 @@ interface FunctionPayload {
   debug?: {
     priceChannel?: string
     sucursalId?: string
+    priceTypeId?: string
     empresa?: Record<string, unknown> | null
     categoryBreakdown?: Record<string, number>
     zeroPriceCount?: number
@@ -80,6 +83,7 @@ function sanitizeProductForDebug(
   }
   delete copy.costo
   delete copy.costo_unitario
+  delete copy.costo_unit
   return copy
 }
 
@@ -207,7 +211,10 @@ export async function handleControlFacilitoRequest(
   const baseUrl = normalizeBaseUrl(process.env.CONTROL_FACILITO_BASE_URL)
   const almacenId = process.env.CONTROL_FACILITO_ALMACEN_ID?.trim() || undefined
   const sucursalId =
-    process.env.CONTROL_FACILITO_SUCURSAL_ID?.trim() || undefined
+    process.env.CONTROL_FACILITO_SUCURSAL_ID?.trim() || DEFAULT_SUCURSAL_ID
+  const priceTypeId =
+    process.env.CONTROL_FACILITO_TIPO_PRECIO_ID?.trim() ||
+    DEFAULT_CONTADO_PRICE_TYPE_ID
   const priceChannel =
     process.env.CONTROL_FACILITO_PRICE_CHANNEL?.trim() || 'precio_menor'
   const isDebug = url.searchParams.get('debug') === '1'
@@ -227,6 +234,7 @@ export async function handleControlFacilitoRequest(
         inventoryRaw: [],
         almacenId,
         sucursalId,
+        priceTypeId,
         priceChannel,
         debug: isDebug,
       })
@@ -280,6 +288,7 @@ export async function handleControlFacilitoRequest(
       inventoryRaw,
       almacenId,
       sucursalId,
+      priceTypeId,
       priceChannel,
       debug: isDebug,
     })
@@ -311,7 +320,8 @@ export async function handleControlFacilitoRequest(
 
       debugPayload = {
         priceChannel,
-        ...(sucursalId ? { sucursalId } : {}),
+        sucursalId,
+        priceTypeId,
         empresa,
         categoryBreakdown,
         zeroPriceCount,
