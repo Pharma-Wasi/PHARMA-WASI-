@@ -1,3 +1,8 @@
+import { INVENTORY_CATALOG_ITEMS } from './inventoryCatalogData.generated.js'
+import type { SqlCatalogEntry } from './inventoryCatalogData.generated.js'
+
+export type { SqlCatalogEntry }
+
 export type PriceChannel =
   | 'precio_mall'
   | 'precio_menor'
@@ -187,6 +192,7 @@ export interface ResolvePricingOptions {
   preferredChannel?: PriceChannel
   sucursalId?: string
   priceTypeId?: string
+  sqlFallbackPrice?: number
 }
 
 export interface ResolvedPricing {
@@ -320,13 +326,22 @@ const NUTRITION_BRAND_PATTERN =
 const VITAMINS_TEXT_PATTERN =
   /\bvitamina|\bmultivitamin|\bpolivitamin|\bcomplejo b\b|\bneurobion\b|\bbedoyecta\b|\bb12\b|\bb6\b|\bacido folico\b|\bfolato\b|\bzinc\b|\bmagnesio\b|\bcalcio\b|\bhierro\b|\bferroso\b|\bselenio\b|\bpotasio\b|\bdefensas\b|\binmune\b|\binmunidad\b|\bredoxon\b|\bberocca\b|\bsupradyn\b|\bcentrum\b|\bpharmaton\b|\bdayamineral\b|\bvigantol\b|\bcolecalciferol\b|\bbiotina\b|\bantioxidante\b|\benergizante\b|\bvitalidad\b|\bcalcibon\b|\bosteocare\b|\bferrum\b|\bmaltofer\b/
 
-export function inferPharmacyCategory(raw: ControlFacilitoProductRaw): string {
+export function inferPharmacyCategory(
+  raw: ControlFacilitoProductRaw,
+  descriptionOverride?: string,
+): string {
   const subName =
     typeof raw.subcategoria === 'string'
       ? raw.subcategoria
       : raw.subcategoria?.nombre ?? ''
   const combinedText = stripAccents(
-    [raw.nombre ?? '', raw.descripcion ?? '', raw.marca ?? '', raw.modelo ?? '', subName].join(' '),
+    [
+      raw.nombre ?? '',
+      descriptionOverride || raw.descripcion || '',
+      raw.marca ?? '',
+      raw.modelo ?? '',
+      subName,
+    ].join(' '),
   ).toLowerCase()
   const brandText = stripAccents(raw.marca ?? '').toLowerCase()
   const isStrongMedication = STRONG_MEDICATION_PATTERN.test(combinedText)
@@ -944,7 +959,13 @@ export function resolvePricing(
     return { price: amount, source: candidate.source }
   }
 
-  // Regla 4: Nunca usar `precio_mayor`, `4526`, `costo`, `costo_unitario` ni `costo_unit`
+  // Regla 4: Respaldo de precio de venta al público desde el catálogo SQL (cuando la API devuelve 0/null)
+  const sqlFallback = toPositivePrice(options.sqlFallbackPrice)
+  if (sqlFallback !== null) {
+    return { price: sqlFallback, source: 'sql:precio' }
+  }
+
+  // Regla 5: Nunca usar `precio_mayor`, `4526`, `costo`, `costo_unitario` ni `costo_unit`
   return { price: 0, source: 'none' }
 }
 
@@ -1076,6 +1097,158 @@ function resolveSubcategory(raw: ControlFacilitoProductRaw): {
   return {}
 }
 
+export interface SqlCatalogIndex {
+  byId: Map<string, SqlCatalogEntry>
+  byCode: Map<string, SqlCatalogEntry[]>
+  byCodeNoZeros: Map<string, SqlCatalogEntry[]>
+  byName: Map<string, SqlCatalogEntry[]>
+}
+
+function normalizeCatalogCode(value: unknown): string {
+  if (typeof value !== 'string' && typeof value !== 'number') return ''
+  const cleaned = String(value).replace(/\s+/g, '').trim().toUpperCase()
+  if (!cleaned || cleaned === '0') return ''
+  return cleaned
+}
+
+function stripLeadingZeros(code: string): string {
+  const stripped = code.replace(/^0+/, '')
+  return stripped || code
+}
+
+function normalizeCatalogName(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return stripAccents(value).toUpperCase().replace(/\s+/g, ' ').trim()
+}
+
+function pushBucket<T>(map: Map<string, T[]>, key: string, value: T): void {
+  const existing = map.get(key)
+  if (existing) {
+    existing.push(value)
+  } else {
+    map.set(key, [value])
+  }
+}
+
+export function createSqlCatalogIndex(
+  entries: ReadonlyArray<SqlCatalogEntry>,
+): SqlCatalogIndex {
+  const byId = new Map<string, SqlCatalogEntry>()
+  const byCode = new Map<string, SqlCatalogEntry[]>()
+  const byCodeNoZeros = new Map<string, SqlCatalogEntry[]>()
+  const byName = new Map<string, SqlCatalogEntry[]>()
+
+  for (const entry of entries) {
+    const id = entry.id?.trim()
+    if (id) {
+      byId.set(id, entry)
+    }
+
+    for (const rawCode of [entry.code, entry.barcode]) {
+      const code = normalizeCatalogCode(rawCode)
+      if (!code) continue
+      pushBucket(byCode, code, entry)
+      pushBucket(byCodeNoZeros, stripLeadingZeros(code), entry)
+    }
+
+    const normName = normalizeCatalogName(entry.name)
+    if (normName) {
+      pushBucket(byName, normName, entry)
+    }
+  }
+
+  return { byId, byCode, byCodeNoZeros, byName }
+}
+
+function pickBestWithPrice(
+  entries: ReadonlyArray<SqlCatalogEntry>,
+): SqlCatalogEntry | undefined {
+  return (
+    entries.find((entry) => typeof entry.price === 'number' && entry.price > 0) ??
+    entries[0]
+  )
+}
+
+function pickFromCodeBucket(
+  bucket: ReadonlyArray<SqlCatalogEntry>,
+  normalizedProductName: string,
+): SqlCatalogEntry | undefined {
+  if (bucket.length === 0) return undefined
+  if (bucket.length === 1) return bucket[0]
+
+  if (normalizedProductName) {
+    const exactNameMatches = bucket.filter(
+      (entry) => normalizeCatalogName(entry.name) === normalizedProductName,
+    )
+    if (exactNameMatches.length > 0) {
+      return pickBestWithPrice(exactNameMatches)
+    }
+  }
+
+  const firstNormName = normalizeCatalogName(bucket[0].name)
+  const allSameName =
+    firstNormName.length > 0 &&
+    bucket.every((entry) => normalizeCatalogName(entry.name) === firstNormName)
+  if (allSameName) {
+    return pickBestWithPrice(bucket)
+  }
+
+  // Código repetido entre productos distintos sin coincidencia de nombre: no arriesgar un precio equivocado
+  return undefined
+}
+
+export function findSqlCatalogMatch(
+  raw: ControlFacilitoProductRaw,
+  index: SqlCatalogIndex = DEFAULT_SQL_CATALOG_INDEX,
+): SqlCatalogEntry | undefined {
+  // 1. Cruce por id de Control Facilito
+  if (raw.id !== undefined && raw.id !== null) {
+    const rawIdKey = String(raw.id).trim()
+    if (rawIdKey) {
+      const byIdHit = index.byId.get(rawIdKey)
+      if (byIdHit) return byIdHit
+    }
+  }
+
+  const normalizedProductName = normalizeCatalogName(raw.nombre)
+  const candidateCodes: string[] = []
+  for (const rawCode of [raw.codigo, raw.codigo_barras]) {
+    const code = normalizeCatalogCode(rawCode)
+    if (code && !candidateCodes.includes(code)) {
+      candidateCodes.push(code)
+    }
+  }
+
+  // 2. Cruce por codigo / codigo_barras exacto y sin ceros a la izquierda
+  for (const code of candidateCodes) {
+    const exactBucket = index.byCode.get(code)
+    if (exactBucket) {
+      const hit = pickFromCodeBucket(exactBucket, normalizedProductName)
+      if (hit) return hit
+    }
+  }
+
+  for (const code of candidateCodes) {
+    const noZeroBucket = index.byCodeNoZeros.get(stripLeadingZeros(code))
+    if (noZeroBucket) {
+      const hit = pickFromCodeBucket(noZeroBucket, normalizedProductName)
+      if (hit) return hit
+    }
+  }
+
+  // 3. Respaldo por nombre normalizado (mayúsculas, sin acentos ni espacios dobles)
+  if (normalizedProductName) {
+    const nameBucket = index.byName.get(normalizedProductName)
+    if (nameBucket && nameBucket.length > 0) {
+      return pickBestWithPrice(nameBucket)
+    }
+  }
+
+  return undefined
+}
+
+const DEFAULT_SQL_CATALOG_INDEX = createSqlCatalogIndex(INVENTORY_CATALOG_ITEMS)
+
 export function mapControlFacilitoProduct(
   raw: ControlFacilitoProductRaw,
   stockMap: Map<string, number>,
@@ -1084,6 +1257,7 @@ export function mapControlFacilitoProduct(
   rawCategoryIdMap?: Map<string, string>,
   sucursalId?: string,
   priceTypeId?: string,
+  sqlCatalogIndex: SqlCatalogIndex = DEFAULT_SQL_CATALOG_INDEX,
 ): MappedProduct | null {
   const rawName = typeof raw.nombre === 'string' ? raw.nombre.trim() : ''
   const rawId = raw.id ?? raw.codigo
@@ -1091,6 +1265,13 @@ export function mapControlFacilitoProduct(
 
   const id = String(rawId).trim()
   if (!id) return null
+
+  const sqlMatch = findSqlCatalogMatch(raw, sqlCatalogIndex)
+  const sqlDescription =
+    typeof sqlMatch?.description === 'string' ? sqlMatch.description.trim() : ''
+  const apiDescription =
+    typeof raw.descripcion === 'string' ? raw.descripcion.trim() : ''
+  const resolvedDescription = sqlDescription || apiDescription
 
   const rawCategoryName =
     typeof raw.categoria?.nombre === 'string' ? raw.categoria.nombre.trim() : ''
@@ -1109,7 +1290,7 @@ export function mapControlFacilitoProduct(
 
   const categoryId =
     !explicitCategoryId || GENERIC_POS_CATEGORY_IDS.has(explicitCategoryId)
-      ? inferPharmacyCategory(raw)
+      ? inferPharmacyCategory(raw, resolvedDescription)
       : explicitCategoryId
 
   if (!categoryMap.has(categoryId)) {
@@ -1133,6 +1314,7 @@ export function mapControlFacilitoProduct(
     preferredChannel,
     sucursalId,
     priceTypeId,
+    sqlFallbackPrice: sqlMatch?.price,
   })
 
   const trackInventory = raw.inventariable !== false
@@ -1144,12 +1326,12 @@ export function mapControlFacilitoProduct(
     (trackInventory ? 0 : 99)
   const stock = Math.max(0, inventoryStock ?? fallbackStock)
 
-  const rawDescription =
-    typeof raw.descripcion === 'string' ? raw.descripcion.trim() : ''
   const description =
-    rawDescription ||
+    resolvedDescription ||
     `${rawName} disponible en Farmacia Pharma-Wasi, Cochabamba. Consulta con nuestro equipo farmacéutico para orientación personalizada.`
-  const shortDescription = rawDescription ? truncateText(rawDescription, 125) : ''
+  const shortDescription = resolvedDescription
+    ? truncateText(resolvedDescription, 125)
+    : ''
 
   const code = cleanOptionalText(raw.codigo)
   const rawBarcode = cleanOptionalText(raw.codigo_barras)
@@ -1166,8 +1348,8 @@ export function mapControlFacilitoProduct(
   )
   const { subcategory, subcategoryId } = resolveSubcategory(raw)
 
-  const firstDescLine = rawDescription
-    ? truncateText(rawDescription.split('\n')[0] ?? '', 80)
+  const firstDescLine = resolvedDescription
+    ? truncateText(resolvedDescription.split('\n')[0] ?? '', 80)
     : ''
   const activeIngredient =
     model ||
@@ -1236,6 +1418,7 @@ export function mapControlFacilitoCatalog(input: {
   priceTypeId?: string
   priceChannel?: string
   debug?: boolean
+  sqlCatalogEntries?: ReadonlyArray<SqlCatalogEntry>
 }): { products: MappedProduct[]; categories: MappedCategory[] } {
   const categoryMap = new Map<string, MappedCategory>()
   const rawCategoryIdMap = new Map<string, string>()
@@ -1255,6 +1438,10 @@ export function mapControlFacilitoCatalog(input: {
     }
   }
 
+  const sqlCatalogIndex =
+    input.sqlCatalogEntries !== undefined
+      ? createSqlCatalogIndex(input.sqlCatalogEntries)
+      : DEFAULT_SQL_CATALOG_INDEX
   const stockMap = buildStockMap(input.inventoryRaw, input.almacenId)
   const products: MappedProduct[] = []
   const categoryProductCounts = new Map<string, number>()
@@ -1272,6 +1459,7 @@ export function mapControlFacilitoCatalog(input: {
       rawCategoryIdMap,
       input.sucursalId,
       input.priceTypeId,
+      sqlCatalogIndex,
     )
     if (mappedProduct) {
       if (mappedProduct.price === 0 && !loggedZeroPrice && shouldLogZeroPrice) {

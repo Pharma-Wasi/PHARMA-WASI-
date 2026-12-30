@@ -36,6 +36,7 @@ interface FunctionPayload {
     priceTypeId?: string
     empresa?: Record<string, unknown> | null
     categoryBreakdown?: Record<string, number>
+    pricedProductCount?: number
     zeroPriceCount?: number
     firstZeroPriceRaw?: Record<string, unknown> | null
     sampleRawProducts?: Array<Record<string, unknown>>
@@ -373,6 +374,7 @@ export async function handleControlFacilitoRequest(
 
     let debugPayload: FunctionPayload['debug'] | undefined
     if (isDebug) {
+      let pricedProductCount = 0
       let zeroPriceCount = 0
       let firstZeroPriceRaw: Record<string, unknown> | null = null
       const categoryBreakdown: Record<string, number> = {}
@@ -385,7 +387,9 @@ export async function handleControlFacilitoRequest(
       for (const mapped of products) {
         categoryBreakdown[mapped.category] =
           (categoryBreakdown[mapped.category] ?? 0) + 1
-        if (mapped.price === 0) {
+        if (mapped.price > 0) {
+          pricedProductCount += 1
+        } else {
           zeroPriceCount += 1
           if (!firstZeroPriceRaw) {
             const rawMatch = productById.get(mapped.id)
@@ -402,6 +406,7 @@ export async function handleControlFacilitoRequest(
         priceTypeId,
         empresa,
         categoryBreakdown,
+        pricedProductCount,
         zeroPriceCount,
         firstZeroPriceRaw,
         sampleRawProducts: productsRaw.slice(0, 3).map(sanitizeProductForDebug),

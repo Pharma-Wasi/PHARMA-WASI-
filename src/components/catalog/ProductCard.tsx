@@ -27,7 +27,7 @@ export function ProductCard({ product }: ProductCardProps) {
     product.price,
     product.originalPrice,
   )
-  const hasPrice = product.price > 0
+  const hasPrice = Number.isFinite(product.price) && product.price > 0
   const isOutOfStock = product.trackInventory !== false && product.stock <= 0
   const inquiryLabel = product.code
     ? `${product.name} (Código: ${product.code})`

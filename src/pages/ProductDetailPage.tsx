@@ -114,7 +114,7 @@ export default function ProductDetailPage() {
   const remainingStock = tracksInventory
     ? Math.max(0, product.stock - quantityInCart)
     : 99
-  const hasPrice = product.price > 0
+  const hasPrice = Number.isFinite(product.price) && product.price > 0
   const discountPercent = getDiscountPercentage(
     product.price,
     product.originalPrice,
