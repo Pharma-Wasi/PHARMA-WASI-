@@ -55,7 +55,7 @@ describe('parsePriceNumber & resolvePricing', () => {
     assert.equal(resolvedList.price, 25.4)
   })
 
-  it('prioriza precio_contado, precio_venta y precio_api antes de canales y descarta 0/null/vacíos', () => {
+  it('prioriza precio_contado y precio_menor sobre precio_api/canales y descarta 0/null/vacíos', () => {
     assert.equal(
       resolvePricing({
         precio_contado: '19,90',
@@ -64,15 +64,23 @@ describe('parsePriceNumber & resolvePricing', () => {
       }).price,
       19.9,
     )
-    assert.equal(
-      resolvePricing({
-        precio_contado: '0',
-        precio_venta: '',
-        precio_api: '31,25',
-        precio_menor: '40,00',
-      }).price,
-      31.25,
-    )
+    const fromMenor = resolvePricing({
+      precio_contado: '0',
+      precio_venta: '',
+      precio_api: '31,25',
+      precio_menor: '40,00',
+    })
+    assert.equal(fromMenor.price, 40)
+    assert.equal(fromMenor.source, 'precio_menor')
+
+    const fallbackApi = resolvePricing({
+      precio_contado: '0',
+      precio_venta: '',
+      precio_menor: '0',
+      precio_api: '31,25',
+    })
+    assert.equal(fallbackApi.price, 31.25)
+    assert.equal(fallbackApi.source, 'precio_api')
   })
 
   it('NUNCA usa costo, costo_unitario, costo_unit, precio_mayor ni 4526 (Por Mayor) y omite precio_mall=1 inactivo', () => {
@@ -460,7 +468,9 @@ describe('Netlify/Vercel Function control-facilito', () => {
   let server: http.Server
   let mockBaseUrl = ''
   let lastApiKeyHeader = ''
-  let mode: 'ok' | 'unauthorized' | 'error' = 'ok'
+  let mode: 'ok' | 'unauthorized' | 'error' | 'invalid-cursor-once' = 'ok'
+  let invalidCursorTriggered = false
+  let recordedProductsUrls: URL[] = []
 
   const originalEnv = { ...process.env }
 
@@ -481,6 +491,69 @@ describe('Netlify/Vercel Function control-facilito', () => {
       }
 
       const reqUrl = new URL(req.url ?? '/', 'http://127.0.0.1')
+
+      if (
+        mode === 'invalid-cursor-once' &&
+        reqUrl.pathname.endsWith('/productos') &&
+        reqUrl.searchParams.get('buscar') === 'ibuprofeno'
+      ) {
+        recordedProductsUrls.push(reqUrl)
+        const cursor = reqUrl.searchParams.get('desde')
+        if (cursor === ' opaque+cursor/2== ' && !invalidCursorTriggered) {
+          invalidCursorTriggered = true
+          res.writeHead(400, { 'Content-Type': 'application/json' })
+          res.end(
+            JSON.stringify({
+              error: {
+                codigo: 'parametro_invalido',
+                campo: 'desde',
+                mensaje: 'Cursor inválido',
+              },
+            }),
+          )
+          return
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        if (!cursor && !invalidCursorTriggered) {
+          res.end(
+            JSON.stringify({
+              datos: [
+                {
+                  id: 10,
+                  codigo: 'P-010',
+                  nombre: 'Ibuprofeno 400 mg',
+                  precio_menor: 15,
+                  marca: 'Bagó',
+                },
+              ],
+              paginacion: {
+                limite: 200,
+                siguiente: ' opaque+cursor/2== ',
+                hay_mas: true,
+              },
+            }),
+          )
+          return
+        }
+
+        res.end(
+          JSON.stringify({
+            datos: [
+              {
+                id: 10,
+                codigo: 'P-010',
+                nombre: 'Ibuprofeno 400 mg',
+                precio_menor: 15.5,
+                marca: 'Bagó',
+              },
+            ],
+            paginacion: { limite: 200, siguiente: null, hay_mas: false },
+          }),
+        )
+        return
+      }
+
       res.writeHead(200, { 'Content-Type': 'application/json' })
 
       if (reqUrl.pathname.endsWith('/empresa')) {
@@ -717,6 +790,41 @@ describe('Netlify/Vercel Function control-facilito', () => {
       assert.deepEqual(body.categories, [])
       assert.equal(body.degraded, true)
     }
+  })
+
+  it('envía buscar/id_categoria, reenvía el cursor opaco tal cual y reinicia una vez ante 400 parametro_invalido en desde', async () => {
+    mode = 'invalid-cursor-once'
+    invalidCursorTriggered = false
+    recordedProductsUrls = []
+    process.env.CONTROL_FACILITO_API_KEY = 'cf_live_test_secret_123'
+    process.env.CONTROL_FACILITO_BASE_URL = mockBaseUrl
+    delete process.env.CONTROL_FACILITO_PRICE_CHANNEL
+
+    const response = await handleControlFacilitoRequest(
+      new Request(
+        'https://pharma-wasi.netlify.app/.netlify/functions/control-facilito?resource=products&buscar=ibuprofeno&id_categoria=5494',
+      ),
+    )
+
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(recordedProductsUrls.length, 3)
+    assert.equal(recordedProductsUrls[0].searchParams.get('desde'), null)
+    assert.equal(recordedProductsUrls[0].searchParams.get('limite'), '200')
+    assert.equal(recordedProductsUrls[0].searchParams.get('buscar'), 'ibuprofeno')
+    assert.equal(recordedProductsUrls[0].searchParams.get('id_categoria'), '5494')
+    assert.equal(
+      recordedProductsUrls[1].searchParams.get('desde'),
+      ' opaque+cursor/2== ',
+    )
+    assert.equal(recordedProductsUrls[2].searchParams.get('desde'), null)
+
+    const body = (await response.json()) as {
+      products: Array<{ id: string; price: number }>
+    }
+    assert.equal(body.products.length, 1)
+    assert.equal(body.products[0].id, '10')
+    assert.equal(body.products[0].price, 15.5)
   })
 
   it('rechaza métodos distintos de GET con 405', async () => {

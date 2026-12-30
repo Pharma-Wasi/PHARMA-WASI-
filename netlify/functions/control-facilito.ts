@@ -93,6 +93,25 @@ function sanitizeErrorMessage(error: unknown, apiKey: string): string {
   return apiKey ? message.replaceAll(apiKey, '[REDACTED]') : message
 }
 
+class ControlFacilitoApiError extends Error {
+  readonly status: number
+  readonly code: string | null
+  readonly field: string | null
+
+  constructor(
+    status: number,
+    code: string | null,
+    field: string | null,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'ControlFacilitoApiError'
+    this.status = status
+    this.code = code
+    this.field = field
+  }
+}
+
 async function fetchControlFacilitoJson<T>(
   url: string,
   apiKey: string,
@@ -112,7 +131,30 @@ async function fetchControlFacilitoJson<T>(
 
     if (!response.ok) {
       const responseText = await response.text().catch(() => '')
-      throw new Error(
+      let errorCode: string | null = null
+      let errorField: string | null = null
+
+      try {
+        const parsed = JSON.parse(responseText) as {
+          error?: {
+            codigo?: unknown
+            campo?: unknown
+          }
+        }
+        if (typeof parsed?.error?.codigo === 'string') {
+          errorCode = parsed.error.codigo
+        }
+        if (typeof parsed?.error?.campo === 'string') {
+          errorField = parsed.error.campo
+        }
+      } catch {
+        // Respuesta de error no JSON; se conserva el mensaje HTTP resumido.
+      }
+
+      throw new ControlFacilitoApiError(
+        response.status,
+        errorCode,
+        errorField,
         `HTTP ${response.status} en Control Facilito -> ${responseText.slice(0, 200)}`,
       )
     }
@@ -131,31 +173,51 @@ async function fetchPaginated<T>(
 ): Promise<T[]> {
   const results: T[] = []
   let cursor: string | null = null
+  let restartedFromInvalidCursor = false
 
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const params = new URLSearchParams({
       limite: String(PAGE_LIMIT),
       ...extraQuery,
     })
-    if (cursor) {
+    if (cursor !== null) {
       params.set('desde', cursor)
     }
 
-    const payload = await fetchControlFacilitoJson<
-      ControlFacilitoPaginatedResponse<T>
-    >(`${baseUrl}${path}?${params.toString()}`, apiKey)
+    let payload: ControlFacilitoPaginatedResponse<T>
+    try {
+      payload = await fetchControlFacilitoJson<
+        ControlFacilitoPaginatedResponse<T>
+      >(`${baseUrl}${path}?${params.toString()}`, apiKey)
+    } catch (error) {
+      if (
+        cursor !== null &&
+        !restartedFromInvalidCursor &&
+        error instanceof ControlFacilitoApiError &&
+        error.status === 400 &&
+        error.code === 'parametro_invalido' &&
+        error.field === 'desde'
+      ) {
+        restartedFromInvalidCursor = true
+        results.length = 0
+        cursor = null
+        page = -1
+        continue
+      }
+      throw error
+    }
 
     const items = Array.isArray(payload?.datos) ? payload.datos : []
     results.push(...items)
 
     const hasMore = Boolean(payload?.paginacion?.hay_mas)
+    const rawNextCursor = payload?.paginacion?.siguiente
     const nextCursor =
-      typeof payload?.paginacion?.siguiente === 'string' &&
-      payload.paginacion.siguiente.trim()
-        ? payload.paginacion.siguiente.trim()
+      typeof rawNextCursor === 'string' && rawNextCursor.length > 0
+        ? rawNextCursor
         : null
 
-    if (!hasMore || !nextCursor || nextCursor === cursor) {
+    if (!hasMore || nextCursor === null || nextCursor === cursor) {
       break
     }
     cursor = nextCursor
@@ -256,6 +318,17 @@ export async function handleControlFacilitoRequest(
       )
     }
 
+    const productQuery: Record<string, string> = {}
+    const searchFilter = url.searchParams.get('buscar')?.trim()
+    if (searchFilter) {
+      productQuery.buscar = searchFilter
+    }
+    const categoryIdFilter = url.searchParams.get('id_categoria')?.trim()
+    if (categoryIdFilter && /^\d+$/.test(categoryIdFilter)) {
+      productQuery.id_categoria = categoryIdFilter
+    }
+    const hasProductFilters = Object.keys(productQuery).length > 0
+
     const inventoryQuery: Record<string, string> = { con_stock: 'true' }
     if (almacenId) {
       inventoryQuery.id_almacen = almacenId
@@ -272,7 +345,12 @@ export async function handleControlFacilitoRequest(
 
     const [categoriesRaw, productsRaw, inventoryRaw, empresa] = await Promise.all([
       categoriesPromise,
-      fetchPaginated<ControlFacilitoProductRaw>(baseUrl, '/productos', apiKey),
+      fetchPaginated<ControlFacilitoProductRaw>(
+        baseUrl,
+        '/productos',
+        apiKey,
+        productQuery,
+      ),
       fetchPaginated<ControlFacilitoInventoryRaw>(
         baseUrl,
         '/inventario',
@@ -345,7 +423,7 @@ export async function handleControlFacilitoRequest(
         },
       },
       200,
-      isDebug
+      isDebug || hasProductFilters
         ? 'no-store'
         : 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
     )

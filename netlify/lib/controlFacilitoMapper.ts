@@ -87,10 +87,12 @@ export interface ControlFacilitoProductRaw {
   inventariable?: boolean | null
   cantidad?: number | string | null
   cantidad_minima?: number | string | null
+  cantidad_por_defecto?: number | string | null
   unidades_por_paquete?: number | string | null
   marca?: string | null
   modelo?: string | null
   origen?: string | null
+  color?: string | null
   tamano?: string | null
   fecha_vencimiento?: string | null
   vencimiento?: string | null
@@ -100,6 +102,18 @@ export interface ControlFacilitoProductRaw {
   foto?: string | null
   imagen?: string | null
   canales?: ControlFacilitoChannelsRaw | null
+  es_variante?: boolean | string | null
+  id_agrupador?: number | string | null
+  id_tipo?: number | string | null
+  facturacion?: {
+    codigo_sin?: string | null
+    codigo_actividad?: string | null
+    unidad_sunat?: string | null
+    afectacion_igv?: string | null
+  } | null
+  codigo_oem?: string | null
+  codigo_fabricante?: string | null
+  registrado?: string | null
   stock?: number | string | null
   stock_disponible?: number | string | null
   requiere_receta?: boolean | null
@@ -873,60 +887,61 @@ export function resolvePricing(
     return flatMatch
   }
 
-  const directCandidates: ReadonlyArray<{ source: string; value: unknown }> = [
-    { source: 'precio_contado', value: raw.precio_contado },
-    { source: 'precio_venta', value: raw.precio_venta },
-    { source: 'precio_api', value: raw.precio_api },
-  ]
-  for (const candidate of directCandidates) {
-    const amount = toPositivePrice(candidate.value)
-    if (amount !== null) {
-      return { price: amount, source: candidate.source }
+  const contadoDirect = toPositivePrice(raw.precio_contado)
+  if (contadoDirect !== null) {
+    return { price: contadoDirect, source: 'precio_contado' }
+  }
+
+  // Si se configuró explícitamente otro canal distinto a precio_menor (ej. precio_mall en pruebas/tienda virtual)
+  if (preferredChannel === 'precio_mall') {
+    const mallOverride = toPositivePrice(raw.precio_mall)
+    if (mallOverride !== null) {
+      const retailPrice = toPositivePrice(raw.precio_menor)
+      const originalPrice =
+        retailPrice !== null && retailPrice > mallOverride
+          ? retailPrice
+          : undefined
+      return {
+        price: mallOverride,
+        ...(originalPrice !== undefined ? { originalPrice } : {}),
+        source: 'precio_mall',
+      }
+    }
+  } else if (preferredChannel === 'precio_autoservicio') {
+    const selfServiceOverride = toPositivePrice(raw.precio_autoservicio)
+    if (selfServiceOverride !== null) {
+      return { price: selfServiceOverride, source: 'precio_autoservicio' }
     }
   }
 
-  // Regla 3: Respaldo por canales minoristas de Control Facilito v1 (NUNCA `precio_mayor`)
-  const channelOrder: PriceChannel[] = Array.from(
-    new Set<PriceChannel>([
-      preferredChannel,
-      'precio_menor',
-      'precio_mall',
-      'precio_autoservicio',
-    ]),
-  )
+  // Regla 3: Campo oficial de venta al público en API REST v1 (`precio_menor`) y respaldos minoristas
+  const retailDirectCandidates: ReadonlyArray<{
+    source: string
+    value: unknown
+    isMall?: boolean
+  }> = [
+    { source: 'precio_menor', value: raw.precio_menor },
+    { source: 'precio_venta', value: raw.precio_venta },
+    { source: 'precio_api', value: raw.precio_api },
+    { source: 'precio_mall', value: raw.precio_mall, isMall: true },
+    { source: 'precio_autoservicio', value: raw.precio_autoservicio },
+    { source: 'precio', value: raw.precio },
+  ]
 
-  for (const channel of channelOrder) {
-    const candidate = toPositivePrice(raw[channel])
-    if (candidate === null) continue
+  for (const candidate of retailDirectCandidates) {
+    const amount = toPositivePrice(candidate.value)
+    if (amount === null) continue
 
     // Control Facilito suele inicializar precio_mall en 1 cuando la tienda virtual está inactiva
     if (
-      channel === 'precio_mall' &&
-      preferredChannel !== 'precio_mall' &&
+      candidate.isMall &&
       raw.canales?.tienda_virtual !== true &&
-      candidate === 1
+      amount === 1
     ) {
       continue
     }
 
-    const retailPrice = toPositivePrice(raw.precio_menor)
-    const originalPrice =
-      channel === 'precio_mall' &&
-      retailPrice !== null &&
-      retailPrice > candidate
-        ? retailPrice
-        : undefined
-
-    return {
-      price: candidate,
-      ...(originalPrice !== undefined ? { originalPrice } : {}),
-      source: channel,
-    }
-  }
-
-  const genericPrice = toPositivePrice(raw.precio)
-  if (genericPrice !== null) {
-    return { price: genericPrice, source: 'precio' }
+    return { price: amount, source: candidate.source }
   }
 
   // Regla 4: Nunca usar `precio_mayor`, `4526`, `costo`, `costo_unitario` ni `costo_unit`
