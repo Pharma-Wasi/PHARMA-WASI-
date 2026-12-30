@@ -1,0 +1,89 @@
+.instant-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  height: 100%;
+  padding: clamp(1.35rem, 2.6vw, 1.85rem);
+  border-radius: 18px;
+  border: 1px solid #dbeafe;
+  background: linear-gradient(135deg, #edf6fe 0%, #f7fbff 55%, #ffffff 100%);
+  box-shadow: 0 4px 18px rgba(10, 37, 64, 0.05);
+}
+
+.instant-card__media {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.instant-card__graphic {
+  width: 146px;
+  height: auto;
+}
+
+.instant-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.instant-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.22rem, 1.08rem + 0.55vw, 1.48rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.instant-card__subtitle {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.instant-card__subtitle strong {
+  color: var(--color-text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.instant-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.instant-card__btn {
+  padding: 0.66rem 1.08rem;
+  font-size: 0.86rem;
+  border-radius: 10px;
+}
+
+@media (min-width: 640px) {
+  .instant-card {
+    flex-direction: row;
+    text-align: left;
+    gap: 1.35rem;
+  }
+
+  .instant-card__graphic {
+    width: 158px;
+  }
+
+  .instant-card__actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .instant-card__btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,79 @@
+.floating-wa {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--color-whatsapp);
+  color: #ffffff;
+  box-shadow:
+    0 10px 24px -4px rgba(37, 211, 102, 0.55),
+    0 4px 10px rgba(10, 37, 64, 0.14);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.floating-wa:hover {
+  background-color: var(--color-whatsapp-hover);
+  transform: scale(1.06) translateY(-2px);
+  box-shadow:
+    0 14px 28px -4px rgba(22, 163, 74, 0.58),
+    0 6px 14px rgba(10, 37, 64, 0.16);
+}
+
+.floating-wa:active {
+  transform: scale(0.98);
+}
+
+.floating-wa__icon {
+  display: block;
+}
+
+.floating-wa__tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 0.45rem 0.78rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-navy-900);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+@media (hover: hover) and (min-width: 768px) {
+  .floating-wa:hover .floating-wa__tooltip,
+  .floating-wa:focus-visible .floating-wa__tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .floating-wa {
+    right: 16px;
+    bottom: 16px;
+    width: 52px;
+    height: 52px;
+  }
+
+  .floating-wa__icon {
+    width: 26px;
+    height: 26px;
+  }
+}

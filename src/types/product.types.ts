@@ -71,4 +71,5 @@ export interface ProductFilterState {
   prescription: PrescriptionFilter
   sort: ProductSortOption
   onlyOffers?: boolean
+  onlyByUnit?: boolean
 }

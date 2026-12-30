@@ -21,12 +21,24 @@ export interface SubcategoryFacet {
 
 function getFeaturedScore(product: Product): number {
   let score = 0
-  if (product.featured) score += 8
-  if (product.price > 0) score += 4
-  if (!product.image.startsWith('/images/cat-')) score += 3
+  if (Number.isFinite(product.price) && product.price > 0) score += 20
+  if (product.featured) score += 10
+  if (!product.image.startsWith('/images/cat-')) score += 6
   if (product.shortDescription.trim().length > 0) score += 2
   if (product.stock > 0 || product.trackInventory === false) score += 1
   return score
+}
+
+const UNIT_PRODUCT_PATTERN =
+  /\b(unidad|unid|und|comp|comprimido|caps|capsula|tab|tableta|sobre|sachet|amp|ampolla)\b/i
+
+function isUnitProduct(product: Product): boolean {
+  const presentation = normalizeSearchText(product.presentation ?? '')
+  if (presentation === 'unidad') return true
+  const combined = normalizeSearchText(
+    [product.presentation ?? '', product.unit ?? '', product.name].join(' '),
+  )
+  return UNIT_PRODUCT_PATTERN.test(combined)
 }
 
 function sortProducts(items: Product[], sort: ProductSortOption): Product[] {
@@ -132,12 +144,12 @@ export function useProductCatalog(
       ? filters.subcategory
       : ''
 
-  const filteredProducts = useMemo(() => {
+  const { filteredProducts, isOffersFallback } = useMemo(() => {
     const normalizedQuery = normalizeSearchText(filters.query)
     const normalizedBrand = normalizeSearchText(activeBrand)
     const normalizedSubcategory = normalizeSearchText(activeSubcategory)
 
-    const matched = products.filter((product) => {
+    const baseMatched = products.filter((product) => {
       if (filters.category !== 'all' && product.category !== filters.category) {
         return false
       }
@@ -156,13 +168,6 @@ export function useProductCatalog(
         if (!matchesName && !matchesId) {
           return false
         }
-      }
-
-      if (
-        filters.onlyOffers &&
-        !(product.originalPrice && product.originalPrice > product.price)
-      ) {
-        return false
       }
 
       if (filters.prescription === 'otc' && product.requiresPrescription) {
@@ -205,7 +210,32 @@ export function useProductCatalog(
       return true
     })
 
-    return sortProducts(matched, filters.sort)
+    let working = baseMatched
+    let offersFallback = false
+
+    if (filters.onlyByUnit) {
+      const unitMatches = baseMatched.filter(isUnitProduct)
+      working = unitMatches.length > 0 ? unitMatches : baseMatched
+    }
+
+    if (filters.onlyOffers) {
+      const discounted = working.filter((product) =>
+        Boolean(product.originalPrice && product.originalPrice > product.price),
+      )
+      if (discounted.length > 0) {
+        working = discounted
+      } else {
+        offersFallback = working.length > 0
+      }
+    }
+
+    return {
+      filteredProducts: sortProducts(
+        working,
+        offersFallback ? 'featured' : filters.sort,
+      ),
+      isOffersFallback: offersFallback,
+    }
   }, [
     products,
     categoryLabelMap,
@@ -216,6 +246,7 @@ export function useProductCatalog(
     filters.prescription,
     filters.sort,
     filters.onlyOffers,
+    filters.onlyByUnit,
   ])
 
   const hasActiveFilters =
@@ -225,7 +256,8 @@ export function useProductCatalog(
     Boolean(activeSubcategory) ||
     filters.prescription !== 'all' ||
     filters.sort !== 'featured' ||
-    Boolean(filters.onlyOffers)
+    Boolean(filters.onlyOffers) ||
+    Boolean(filters.onlyByUnit)
 
   return {
     filteredProducts,
@@ -233,5 +265,6 @@ export function useProductCatalog(
     availableBrands,
     availableSubcategories,
     hasActiveFilters,
+    isOffersFallback,
   }
 }

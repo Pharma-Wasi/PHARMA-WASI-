@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import {
+  Info,
   MessageCircle,
+  Package,
   RefreshCw,
   RotateCcw,
   Search,
@@ -58,6 +60,7 @@ export function ProductCatalog({
     availableBrands,
     availableSubcategories,
     hasActiveFilters,
+    isOffersFallback,
   } = useProductCatalog(products, filters, categories)
 
   const filterKey = [
@@ -68,6 +71,7 @@ export function ProductCatalog({
     filters.prescription,
     filters.sort,
     String(Boolean(filters.onlyOffers)),
+    String(Boolean(filters.onlyByUnit)),
   ].join('|')
 
   const [pagination, setPagination] = useState<{ key: string; count: number }>({
@@ -240,10 +244,35 @@ export function ProductCatalog({
                 filters.onlyOffers ? 'catalog__offers-btn--active' : ''
               }`}
               aria-pressed={Boolean(filters.onlyOffers)}
-              onClick={() => updateField('onlyOffers', !filters.onlyOffers)}
+              onClick={() =>
+                onFiltersChange({
+                  ...filters,
+                  onlyOffers: !filters.onlyOffers,
+                  onlyByUnit: !filters.onlyOffers ? false : filters.onlyByUnit,
+                })
+              }
             >
               <Tag size={13} aria-hidden="true" />
               Solo ofertas
+            </button>
+
+            <button
+              type="button"
+              id="catalog-unit-toggle"
+              className={`catalog__offers-btn ${
+                filters.onlyByUnit ? 'catalog__offers-btn--active' : ''
+              }`}
+              aria-pressed={Boolean(filters.onlyByUnit)}
+              onClick={() =>
+                onFiltersChange({
+                  ...filters,
+                  onlyByUnit: !filters.onlyByUnit,
+                  onlyOffers: !filters.onlyByUnit ? false : filters.onlyOffers,
+                })
+              }
+            >
+              <Package size={13} aria-hidden="true" />
+              Por unidad
             </button>
           </div>
 
@@ -270,6 +299,16 @@ export function ProductCatalog({
           </div>
         </div>
       </div>
+
+      {!isLoading && filters.onlyOffers && isOffersFallback && filteredProducts.length > 0 && (
+        <div className="catalog__offers-note" role="status">
+          <Info size={18} aria-hidden="true" />
+          <span>
+            Aún no hay descuentos con porcentaje activo; te mostramos productos
+            destacados y con precio disponible.
+          </span>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="catalog__empty" role="status" aria-live="polite">

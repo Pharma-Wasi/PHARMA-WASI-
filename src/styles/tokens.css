@@ -1,9 +1,9 @@
 :root {
-  /* Paleta oficial Farmacia Pharma-Wasi (Bolivia) */
-  --color-primary: #f59e0b;
-  --color-primary-hover: #ea8c15;
-  --color-primary-active: #d97706;
-  --color-primary-text: #d97706;
+  /* Paleta oficial Farmacia Pharma-Wasi (Sacaba y Cochabamba, Bolivia) */
+  --color-primary: #f97316;
+  --color-primary-hover: #ea580c;
+  --color-primary-active: #c2410c;
+  --color-primary-text: #ea580c;
   --color-primary-soft: #fff7ed;
   --color-primary-soft-strong: #ffedd5;
   --color-primary-border: #fed7aa;
@@ -13,22 +13,26 @@
   --color-secondary-soft: #e0f2fe;
   --color-secondary-border: #bae6fd;
 
-  --color-accent: #f59e0b;
-  --color-accent-hover: #ea8c15;
-  --color-accent-soft: #fef3c7;
+  --color-navy-900: #0a2540;
+  --color-navy-800: #12355b;
 
-  --color-whatsapp: #16a34a;
-  --color-whatsapp-hover: #15803d;
+  --color-accent: #f97316;
+  --color-accent-hover: #ea580c;
+  --color-accent-soft: #ffedd5;
+
+  --color-whatsapp: #25d366;
+  --color-whatsapp-hover: #16a34a;
   --color-whatsapp-soft: #dcfce7;
 
   /* Superficies */
   --color-bg: #ffffff;
-  --color-bg-subtle: #f8fafc;
+  --color-bg-subtle: #f0f6fc;
+  --color-bg-band: #eaf3fb;
   --color-bg-warm: #fffbf5;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-border: #e2ecf5;
+  --color-border-strong: #cbd8e6;
 
   /* Textos en azul marino oscuro */
   --color-text: #0f172a;
@@ -80,9 +84,9 @@
   /* Layout */
   --container-max: 1280px;
   --container-padding: clamp(1rem, 2.5vw, 2rem);
-  --navbar-height: 76px;
+  --navbar-height: 72px;
 
-  /* Radios (rounded-2xl en tarjetas principales) */
+  /* Radios */
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 12px;
@@ -90,12 +94,12 @@
   --radius-xl: 20px;
   --radius-pill: 999px;
 
-  /* Sombras sutiles */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 22px 44px -14px rgba(15, 23, 42, 0.14), 0 8px 18px -8px rgba(15, 23, 42, 0.06);
-  --shadow-drawer: -12px 0 40px rgba(15, 23, 42, 0.16);
+  /* Sombras sutiles con tinte azul marino */
+  --shadow-xs: 0 1px 3px rgba(10, 37, 64, 0.04);
+  --shadow-sm: 0 2px 10px rgba(10, 37, 64, 0.05), 0 1px 2px rgba(10, 37, 64, 0.03);
+  --shadow-md: 0 10px 26px -8px rgba(10, 37, 64, 0.1), 0 4px 10px -4px rgba(10, 37, 64, 0.04);
+  --shadow-lg: 0 22px 44px -14px rgba(10, 37, 64, 0.16), 0 8px 18px -8px rgba(10, 37, 64, 0.06);
+  --shadow-drawer: -12px 0 40px rgba(10, 37, 64, 0.18);
 
   /* Transiciones */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

@@ -39,6 +39,7 @@ export default function CatalogPage() {
       prescription,
       sort,
       onlyOffers: searchParams.get('filtro') === 'ofertas',
+      onlyByUnit: searchParams.get('filtro') === 'unidad',
     }),
     [searchParams, prescription, sort],
   )
@@ -62,6 +63,8 @@ export default function CatalogPage() {
     }
     if (next.onlyOffers) {
       updated.set('filtro', 'ofertas')
+    } else if (next.onlyByUnit) {
+      updated.set('filtro', 'unidad')
     }
     setSearchParams(updated, { replace: true })
   }
@@ -72,16 +75,18 @@ export default function CatalogPage() {
     setSearchParams({}, { replace: true })
   }
 
+  const pageTitle = filters.onlyOffers
+    ? 'Ofertas del Mes'
+    : filters.onlyByUnit
+      ? 'Productos por Unidad'
+      : 'Medicamentos y cuidado para tu hogar'
+
   return (
     <div className="catalog-page">
       <header className="catalog-page__header">
         <div className="container">
           <span className="section-eyebrow">Catálogo Pharma-Wasi</span>
-          <h1 className="catalog-page__title">
-            {filters.onlyOffers
-              ? 'Ofertas del Mes'
-              : 'Medicamentos y cuidado para tu hogar'}
-          </h1>
+          <h1 className="catalog-page__title">{pageTitle}</h1>
           <p className="catalog-page__subtitle">
             Filtra por categoría, marca, subcategoría, ofertas o descripción con
             precios actualizados en Bolivianos (Bs.).

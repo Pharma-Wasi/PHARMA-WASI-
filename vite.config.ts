@@ -12,6 +12,12 @@ export default defineConfig({
   server: {
     port: 5173,
     open: false,
+    proxy: {
+      '/.netlify/functions/control-facilito': {
+        target: 'https://pharma-wasi.vercel.app',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     target: 'es2022',

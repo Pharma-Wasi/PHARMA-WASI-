@@ -11,6 +11,7 @@ const FALLBACK_IMAGE = '/images/cat-medicamentos.jpg'
 
 interface ProductCardProps {
   product: Product
+  compact?: boolean
 }
 
 function handleImageError(event: SyntheticEvent<HTMLImageElement>): void {
@@ -20,7 +21,7 @@ function handleImageError(event: SyntheticEvent<HTMLImageElement>): void {
   img.src = FALLBACK_IMAGE
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, compact = false }: ProductCardProps) {
   const { addItem, updateQuantity, getItemQuantity } = useCart()
   const quantityInCart = getItemQuantity(product.id)
   const discountPercent = getDiscountPercentage(
@@ -32,10 +33,14 @@ export function ProductCard({ product }: ProductCardProps) {
   const inquiryLabel = product.code
     ? `${product.name} (Código: ${product.code})`
     : product.name
-  const whatsappUrl = buildGeneralInquiryUrl(`precio y disponibilidad de ${inquiryLabel}`)
+  const whatsappUrl = buildGeneralInquiryUrl(
+    `precio y disponibilidad de ${inquiryLabel}`,
+  )
 
   return (
-    <article className="product-card">
+    <article
+      className={`product-card ${compact ? 'product-card--compact' : ''}`}
+    >
       <Link
         to={`/producto/${product.slug}`}
         className="product-card__media"
@@ -46,8 +51,8 @@ export function ProductCard({ product }: ProductCardProps) {
           src={product.image}
           alt={product.name}
           className="product-card__image"
-          width={160}
-          height={160}
+          width={compact ? 148 : 168}
+          height={compact ? 148 : 168}
           loading="lazy"
           onError={handleImageError}
         />
@@ -55,21 +60,27 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="product-card__body">
         <div className="product-card__top">
-          {(product.brand || product.subcategory || product.requiresPrescription) && (
-            <div className="product-card__meta">
-              {product.brand && (
-                <span className="product-card__brand-pill">{product.brand}</span>
-              )}
-              {product.subcategory && (
-                <span className="product-card__subcategory">
-                  {product.subcategory}
-                </span>
-              )}
-              {product.requiresPrescription && (
-                <span className="product-card__rx-tag">Con receta</span>
-              )}
-            </div>
-          )}
+          {!compact &&
+            (product.brand ||
+              product.subcategory ||
+              product.requiresPrescription) && (
+              <div className="product-card__meta">
+                {product.brand && (
+                  <span className="product-card__brand-pill">
+                    {product.brand}
+                  </span>
+                )}
+                {product.subcategory && (
+                  <span className="product-card__subcategory">
+                    {product.subcategory}
+                  </span>
+                )}
+                {product.requiresPrescription && (
+                  <span className="product-card__rx-tag">Con receta</span>
+                )}
+              </div>
+            )}
+
           <h3 className="product-card__title">
             <Link
               to={`/producto/${product.slug}`}
@@ -78,7 +89,8 @@ export function ProductCard({ product }: ProductCardProps) {
               {product.name}
             </Link>
           </h3>
-          {product.shortDescription && (
+
+          {!compact && product.shortDescription && (
             <p className="product-card__description">
               {product.shortDescription}
             </p>
@@ -117,7 +129,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 id={`product-consult-${product.id}`}
-                className="btn btn-secondary btn-sm product-card__add-btn"
+                className="product-card__consult-btn"
                 aria-label={`Consultar precio de ${product.name} por WhatsApp`}
               >
                 <MessageCircle size={13} aria-hidden="true" />
@@ -154,16 +166,25 @@ export function ProductCard({ product }: ProductCardProps) {
                   <Plus size={13} aria-hidden="true" />
                 </button>
               </div>
+            ) : isOutOfStock ? (
+              <button
+                type="button"
+                id={`product-add-${product.id}`}
+                className="product-card__out-btn"
+                disabled
+                aria-label={`${product.name} agotado`}
+              >
+                Agotado
+              </button>
             ) : (
               <button
                 type="button"
                 id={`product-add-${product.id}`}
-                className="btn btn-primary btn-sm product-card__add-btn"
-                disabled={isOutOfStock}
+                className="product-card__plus-btn"
                 onClick={() => addItem(product, 1)}
                 aria-label={`Agregar ${product.name} al carrito`}
               >
-                {isOutOfStock ? 'Agotado' : 'Agregar'}
+                <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
               </button>
             )}
           </div>
