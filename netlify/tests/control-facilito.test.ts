@@ -1,18 +1,9 @@
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import http from 'node:http'
-import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { fileURLToPath } from 'node:url'
-import {
-  cleanSqlDescription,
-  parseSqlCatalog,
-  parseSqlPrice,
-} from '../../scripts/sync-sql-catalog.mjs'
 import { handleControlFacilitoRequest } from '../functions/control-facilito.js'
 import {
   buildStockMap,
-  createSqlCatalogIndex,
   inferPharmacyCategory,
   mapControlFacilitoCatalog,
   mapControlFacilitoCategory,
@@ -20,10 +11,6 @@ import {
   parsePriceNumber,
   resolvePricing,
 } from '../lib/controlFacilitoMapper.js'
-import { INVENTORY_CATALOG_ITEMS } from '../lib/inventoryCatalogData.generated.js'
-
-const TEST_DIR = path.dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = path.resolve(TEST_DIR, '../..')
 
 describe('parsePriceNumber & resolvePricing', () => {
   it('parsea montos numéricos y en texto con punto o coma decimal', () => {
@@ -169,6 +156,24 @@ describe('parsePriceNumber & resolvePricing', () => {
     assert.equal(fromFlat.price, 42.9)
     assert.equal(fromFlat.source, 'flat:sucursal:2894:tipo:4525')
   })
+
+  it('usa precio_autoservicio en vivo cuando precio_menor es 0 y precio_mall=1 está inactivo', () => {
+    const resolved = resolvePricing(
+      {
+        id: 303,
+        precio_menor: 0,
+        precio_mayor: 10,
+        precio_mall: 1,
+        precio_autoservicio: '27,50',
+        precio_api: null,
+        costo: 15,
+        canales: { tienda_virtual: false },
+      },
+      { preferredChannel: 'precio_menor' },
+    )
+    assert.equal(resolved.price, 27.5)
+    assert.equal(resolved.source, 'precio_autoservicio')
+  })
 })
 
 describe('controlFacilitoMapper', () => {
@@ -236,10 +241,6 @@ describe('controlFacilitoMapper', () => {
       stockMap,
       categoryMap,
       'precio_menor',
-      undefined,
-      undefined,
-      undefined,
-      createSqlCatalogIndex([]),
     )
 
     assert.ok(mapped)
@@ -851,126 +852,5 @@ describe('Netlify/Vercel Function control-facilito', () => {
       }),
     )
     assert.equal(response.status, 405)
-  })
-})
-
-describe('SQL catalog parser, matching & security', () => {
-  it('parsea precios, decodifica escapes/acentos y descarta costos y precios al por mayor', () => {
-    assert.equal(parseSqlPrice('Bs. 18,50'), 18.5)
-    assert.equal(parseSqlPrice('1.250,40'), 1250.4)
-    assert.equal(parseSqlPrice('0.00'), null)
-    assert.equal(parseSqlPrice('-10'), null)
-    assert.equal(parseSqlPrice('NULL'), null)
-
-    assert.equal(
-      cleanSqlDescription("Línea 1\\nNiño  con  \\'comillas\\'   \\r\\nLínea 2"),
-      "Línea 1\nNiño con 'comillas'\nLínea 2",
-    )
-
-    const sampleSql = `
-      INSERT INTO \`Table\` (\`id\`,\`Código\`,\`Nombre\`,\`Descripción\`,\`costo_unitario\`,\`Precio_Sucursal central|2894|Por Mayor|4526\`,\`Precio\`) VALUES
-      ('101','00123','Jarabe Niño','Alivia la tos.\\nCon \\'miel\\' y propóleo.','5.00','14.00','18,50'),
-      ('102','00456','Producto Cero','Solo descripción válida','2.00','8.00','0.00'),
-      ('103','00789','Sin Nada','',NULL,'5.00','NULL');
-    `
-    const parsed = parseSqlCatalog(sampleSql)
-    assert.equal(parsed.stats.totalRows, 3)
-    assert.equal(parsed.stats.keptRows, 2)
-    assert.equal(parsed.stats.skippedRows, 1)
-    assert.equal(parsed.stats.validPriceCount, 1)
-    assert.equal(parsed.stats.descriptionCount, 2)
-    assert.ok(parsed.columnsIgnored.includes('costo_unitario'))
-    assert.ok(
-      parsed.columnsIgnored.includes('Precio_Sucursal central|2894|Por Mayor|4526'),
-    )
-    assert.equal(parsed.items[0].price, 18.5)
-    assert.equal(
-      parsed.items[0].description,
-      "Alivia la tos.\nCon 'miel' y propóleo.",
-    )
-    assert.equal('costo_unitario' in parsed.items[0], false)
-    assert.equal(parsed.items[1].price, undefined)
-  })
-
-  it('cruza en orden id -> codigo/barras (con ceros a la izquierda y desambiguación) -> nombre normalizado', () => {
-    const sqlEntries = [
-      { id: '900', code: 'SKU-ID', name: 'Match por ID', price: 21, description: 'Desc ID' },
-      { code: '123456', name: 'AXION 20 mg', price: 19, description: 'Desc SQL AXION' },
-      { code: '6949520300525', name: 'PAÑAL CARIÑOSITO "RN" PAQUETE', price: 31 },
-      { code: '6949520300525', name: 'PAÑAL CARIÑOSITO "RN" x UNIDAD', price: 2 },
-      { code: '345698790123789', name: 'Cefotaxima 1G SAPHI', price: 16 },
-      { code: '345698790123789', name: 'Omeprazol 40MG SAPHI', price: 26 },
-      { code: 'OTHER-9', name: 'Ácido Fólico 5 MG', price: 12.5, description: 'Desc SQL Fólico' },
-    ]
-
-    const { products } = mapControlFacilitoCatalog({
-      categoriesRaw: [],
-      inventoryRaw: [],
-      sqlCatalogEntries: sqlEntries,
-      productsRaw: [
-        // Tier 1: ID
-        { id: 900, codigo: 'DISTINTO', nombre: 'Otro', precio_menor: 0, descripcion: 'Desc API' },
-        // Tier 2: codigo con ceros a la izquierda + prioridad API cuando precio_menor > 0
-        { id: 1, codigo: '000123456', nombre: 'AXION', precio_menor: 25, descripcion: 'Desc API' },
-        // Tier 2: código duplicado desambiguado por nombre
-        { id: 2, codigo: '6949520300525', nombre: 'PAÑAL CARIÑOSITO "RN" x UNIDAD', precio_menor: 0 },
-        // Tier 2: código duplicado SIN coincidencia de nombre => no asignar precio erróneo
-        { id: 3, codigo: '345698790123789', nombre: 'Ceftriaxona 1G SAPHI', precio_menor: 0, costo: 5, precio_mayor: 10, precio_mall: 1, canales: { tienda_virtual: false } },
-        // Tier 3: nombre normalizado sin acentos ni espacios dobles
-        { id: 4, codigo: 'XYZ', nombre: 'ACIDO  FOLICO   5 mg', precio_menor: 0 },
-      ],
-    })
-
-    const byId = new Map(products.map((p) => [p.id, p]))
-    // ID match: SQL price fallback + SQL description wins over API description
-    assert.equal(byId.get('900')?.price, 21)
-    assert.equal(byId.get('900')?.description, 'Desc ID')
-    // Live API precio_menor > 0 overrides SQL price, while SQL description still wins
-    assert.equal(byId.get('1')?.price, 25)
-    assert.equal(byId.get('1')?.description, 'Desc SQL AXION')
-    // Duplicate code disambiguated correctly
-    assert.equal(byId.get('2')?.price, 2)
-    // Shared dummy code with mismatched name stays at 0 (never mispriced or using cost/wholesale/mall=1)
-    assert.equal(byId.get('3')?.price, 0)
-    // Normalized name fallback
-    assert.equal(byId.get('4')?.price, 12.5)
-    assert.equal(byId.get('4')?.description, 'Desc SQL Fólico')
-  })
-
-  it('conserva descripción de Control Facilito cuando la del SQL está vacía', () => {
-    const { products } = mapControlFacilitoCatalog({
-      categoriesRaw: [],
-      inventoryRaw: [],
-      sqlCatalogEntries: [{ code: '7771', name: 'Item Uno', price: 17.5 }],
-      productsRaw: [
-        { id: 7771, codigo: '7771', nombre: 'Item Uno', descripcion: 'Desc desde API', precio_menor: 0 },
-      ],
-    })
-    assert.equal(products[0].price, 17.5)
-    assert.equal(products[0].description, 'Desc desde API')
-  })
-
-  it('verifica integridad de inventoryCatalogData.json e INVENTORY_CATALOG_ITEMS sin costos', () => {
-    const jsonPath = path.join(REPO_ROOT, 'src', 'data', 'inventoryCatalogData.json')
-    const rawJson = fs.readFileSync(jsonPath, 'utf8')
-    const parsed = JSON.parse(rawJson) as {
-      items: Array<Record<string, unknown>>
-      columnsIgnored: string[]
-    }
-
-    assert.ok(INVENTORY_CATALOG_ITEMS.length > 1700)
-    assert.equal(parsed.items.length, INVENTORY_CATALOG_ITEMS.length)
-    assert.equal(rawJson.includes('"costo"'), false)
-    assert.equal(rawJson.includes('"costo_unitario"'), false)
-    assert.equal(rawJson.includes('"costo_unit"'), false)
-
-    for (const item of INVENTORY_CATALOG_ITEMS) {
-      if (item.price !== undefined) {
-        assert.ok(typeof item.price === 'number' && item.price > 0)
-      }
-      assert.equal('costo' in item, false)
-      assert.equal('costo_unitario' in item, false)
-      assert.equal('costo_unit' in item, false)
-    }
   })
 })

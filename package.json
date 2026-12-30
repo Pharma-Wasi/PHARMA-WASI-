@@ -9,7 +9,6 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint",
     "test": "node --import ./netlify/tests/ts-loader.mjs --test netlify/tests/*.test.ts",
-    "sync-prices": "node scripts/sync-sql-catalog.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
