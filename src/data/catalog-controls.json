@@ -17,15 +17,23 @@
       "hidden": true,
       "updatedAt": "2026-12-31T20:36:08.708Z"
     },
+    "434309": {
+      "category": "medicamentos",
+      "updatedAt": "2026-12-31T20:39:37.357Z"
+    },
     "548837": {
       "hidden": true,
       "updatedAt": "2026-12-31T20:35:42.212Z"
+    },
+    "555484": {
+      "category": "medicamentos",
+      "updatedAt": "2026-12-31T20:40:24.901Z"
     },
     "555646": {
       "hidden": true,
       "updatedAt": "2026-12-31T20:36:19.716Z"
     }
   },
-  "updatedAt": "2026-12-31T20:38:50.961Z",
+  "updatedAt": "2026-12-31T20:40:26.080Z",
   "updatedBy": "admin-yry"
 }
