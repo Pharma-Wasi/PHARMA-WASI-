@@ -6,7 +6,6 @@ import {
   FileText,
   MessageCircle,
   Trash2,
-  UploadCloud,
   X,
 } from 'lucide-react'
 import { APP_CONFIG } from '@/config/app.config'
@@ -236,7 +235,16 @@ export function PrescriptionModal() {
               ) : (
                 <label htmlFor="rx-file-input" className="rx-upload-label">
                   <span className="rx-upload-label__icon" aria-hidden="true">
-                    <UploadCloud size={26} />
+                    <img
+                      src="/icons-3d/receta.webp"
+                      alt=""
+                      width={68}
+                      height={68}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="rx-upload-label__img"
+                    />
                   </span>
                   <strong className="rx-upload-label__title">
                     Selecciona una foto o PDF de tu receta

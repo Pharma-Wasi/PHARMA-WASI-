@@ -6,34 +6,62 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  background-color: var(--color-whatsapp);
-  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  background: linear-gradient(135deg, #ffffff 0%, #e5eef6 100%);
   box-shadow:
-    0 10px 24px -4px rgba(37, 211, 102, 0.55),
-    0 4px 10px rgba(10, 37, 64, 0.14);
+    0 10px 26px -4px rgba(37, 211, 102, 0.44),
+    0 4px 12px rgba(10, 37, 64, 0.14);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overflow: visible;
   transition:
     transform var(--transition-fast),
-    background-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 
-.floating-wa:hover {
-  background-color: var(--color-whatsapp-hover);
-  transform: scale(1.06) translateY(-2px);
+.floating-wa:hover,
+.floating-wa:focus-visible {
+  transform: translateY(-2px);
   box-shadow:
-    0 14px 28px -4px rgba(22, 163, 74, 0.58),
-    0 6px 14px rgba(10, 37, 64, 0.16);
+    0 14px 30px -4px rgba(22, 163, 74, 0.52),
+    0 6px 16px rgba(10, 37, 64, 0.18);
 }
 
 .floating-wa:active {
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
-.floating-wa__icon {
+.floating-wa__medallion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.floating-wa__img {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.08);
+  user-select: none;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.floating-wa:hover .floating-wa__img,
+.floating-wa:focus-visible .floating-wa__img {
+  transform: scale(1.18);
+}
+
+.floating-wa:active .floating-wa__img {
+  transform: scale(1.16);
 }
 
 .floating-wa__tooltip {
@@ -68,12 +96,15 @@
   .floating-wa {
     right: 16px;
     bottom: 16px;
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
   }
+}
 
-  .floating-wa__icon {
-    width: 26px;
-    height: 26px;
+@media (prefers-reduced-motion: reduce) {
+  .floating-wa,
+  .floating-wa__img,
+  .floating-wa__tooltip {
+    transition: none;
   }
 }

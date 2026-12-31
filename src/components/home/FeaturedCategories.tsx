@@ -92,13 +92,7 @@ export function FeaturedCategories() {
                 borderColor: card.border,
               }}
             >
-              <span
-                className={`featured-cat-card__icon ${
-                  card.id !== 'ofertas'
-                    ? 'featured-cat-card__icon--medallion'
-                    : ''
-                }`}
-              >
+              <span className="featured-cat-card__icon featured-cat-card__icon--medallion">
                 <CategoryIllustration id={card.id} size={74} eager />
               </span>
               <span className="featured-cat-card__label">{card.label}</span>

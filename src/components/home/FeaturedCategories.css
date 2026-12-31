@@ -106,14 +106,11 @@
 }
 
 .featured-cat-card:hover .cat-icon-3d__img,
-.featured-cat-card:focus-visible .cat-icon-3d__img,
-.featured-cat-card:hover .cat-icon-svg,
-.featured-cat-card:focus-visible .cat-icon-svg {
+.featured-cat-card:focus-visible .cat-icon-3d__img {
   transform: scale(1.1);
 }
 
-.featured-cat-card:active .cat-icon-3d__img,
-.featured-cat-card:active .cat-icon-svg {
+.featured-cat-card:active .cat-icon-3d__img {
   transform: scale(1.09);
 }
 
