@@ -37,6 +37,10 @@
       "hidden": true,
       "updatedAt": "2026-12-31T20:35:42.212Z"
     },
+    "551093": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:52:10.397Z"
+    },
     "555484": {
       "category": "medicamentos",
       "updatedAt": "2026-12-31T20:40:24.901Z"
@@ -45,11 +49,23 @@
       "hidden": true,
       "updatedAt": "2026-12-31T20:36:19.716Z"
     },
+    "555660": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:52:15.365Z"
+    },
+    "565352": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:52:18.613Z"
+    },
     "666480": {
       "category": "dermocosmetica",
       "updatedAt": "2026-12-31T20:45:43.437Z"
+    },
+    "705517": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:52:35.597Z"
     }
   },
-  "updatedAt": "2026-12-31T20:51:46.201Z",
+  "updatedAt": "2026-12-31T20:52:45.406Z",
   "updatedBy": "admin-yry"
 }
