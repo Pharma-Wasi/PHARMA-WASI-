@@ -4,7 +4,12 @@
     "hideZeroStock": true,
     "hideZeroPrice": true
   },
-  "products": {},
-  "updatedAt": null,
-  "updatedBy": null
+  "products": {
+    "548837": {
+      "hidden": true,
+      "updatedAt": "2026-12-31T20:35:42.212Z"
+    }
+  },
+  "updatedAt": "2026-12-31T20:35:45.406Z",
+  "updatedBy": "admin-yry"
 }
