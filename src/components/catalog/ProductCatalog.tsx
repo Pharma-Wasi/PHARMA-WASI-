@@ -9,6 +9,7 @@ import {
   List,
   Pill,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   Smile,
   Sparkles,
@@ -28,6 +29,7 @@ import type {
   ProductFilterState,
   ProductSortOption,
 } from '@/types'
+import { normalizeSearchText } from '@/utils/format'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import { ProductCard } from './ProductCard'
 import './ProductCatalog.css'
@@ -94,6 +96,7 @@ export function ProductCatalog({
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false)
   const [showAllBrands, setShowAllBrands] = useState(false)
+  const [brandQuery, setBrandQuery] = useState('')
 
   const visibleCount =
     pagination.key === filterKey ? pagination.count : PAGE_SIZE
@@ -103,10 +106,18 @@ export function ProductCatalog({
     filteredProducts.length - visibleProducts.length,
   )
 
-  const displayedBrands = showAllBrands
-    ? availableBrands
-    : availableBrands.slice(0, INITIAL_BRANDS_LIMIT)
-  const hasMoreBrands = availableBrands.length > INITIAL_BRANDS_LIMIT
+  const normalizedBrandQuery = normalizeSearchText(brandQuery)
+  const filteredBrands = normalizedBrandQuery
+    ? availableBrands.filter((brand) =>
+        normalizeSearchText(brand.name).includes(normalizedBrandQuery),
+      )
+    : availableBrands
+  const displayedBrands =
+    normalizedBrandQuery || showAllBrands
+      ? filteredBrands
+      : filteredBrands.slice(0, INITIAL_BRANDS_LIMIT)
+  const hasMoreBrands =
+    !normalizedBrandQuery && filteredBrands.length > INITIAL_BRANDS_LIMIT
 
   function handleCategorySelect(categoryId: ProductCategoryId | 'all') {
     onFiltersChange({ ...filters, category: categoryId })
@@ -225,7 +236,10 @@ export function ProductCatalog({
             <button
               type="button"
               className="catalog-sidebar__clear"
-              onClick={onResetFilters}
+              onClick={() => {
+                setBrandQuery('')
+                onResetFilters()
+              }}
             >
               Limpiar
             </button>
@@ -289,28 +303,69 @@ export function ProductCatalog({
         {availableBrands.length > 0 && (
           <fieldset className="catalog-filter-group">
             <legend className="catalog-filter-group__title">Marcas</legend>
-            <ul className="catalog-checkbox-list">
-              {displayedBrands.map((brand) => {
-                const isChecked = selectedBrands.includes(brand.name)
-                return (
-                  <li key={brand.name}>
-                    <label className="catalog-checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleToggleBrand(brand.name)}
-                      />
-                      <span className="catalog-checkbox-row__label">
-                        {brand.name}
-                      </span>
-                      <span className="catalog-checkbox-row__count">
-                        {brand.count}
-                      </span>
-                    </label>
-                  </li>
-                )
-              })}
-            </ul>
+
+            <div className="catalog-brand-search">
+              <Search
+                size={14}
+                className="catalog-brand-search__icon"
+                aria-hidden="true"
+              />
+              <input
+                id="catalog-brand-search-input"
+                type="search"
+                className="catalog-brand-search__input"
+                placeholder="Buscar marca..."
+                aria-label="Buscar marca"
+                value={brandQuery}
+                onChange={(event) => setBrandQuery(event.target.value)}
+              />
+              {brandQuery.length > 0 && (
+                <button
+                  type="button"
+                  id="catalog-brand-search-clear"
+                  className="catalog-brand-search__clear"
+                  aria-label="Limpiar búsqueda de marca"
+                  onClick={() => setBrandQuery('')}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {displayedBrands.length > 0 ? (
+              <ul
+                className={`catalog-checkbox-list ${
+                  displayedBrands.length > INITIAL_BRANDS_LIMIT
+                    ? 'catalog-checkbox-list--scrollable'
+                    : ''
+                }`}
+              >
+                {displayedBrands.map((brand) => {
+                  const isChecked = selectedBrands.includes(brand.name)
+                  return (
+                    <li key={brand.name}>
+                      <label className="catalog-checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleToggleBrand(brand.name)}
+                        />
+                        <span className="catalog-checkbox-row__label">
+                          {brand.name}
+                        </span>
+                        <span className="catalog-checkbox-row__count">
+                          {brand.count}
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p className="catalog-brands-empty" role="status">
+                No se encontraron marcas para «{brandQuery.trim()}».
+              </p>
+            )}
 
             {hasMoreBrands && (
               <button
@@ -320,7 +375,7 @@ export function ProductCatalog({
               >
                 {showAllBrands
                   ? 'Ver menos marcas'
-                  : `Ver más marcas (${availableBrands.length - INITIAL_BRANDS_LIMIT})`}
+                  : `Ver más marcas (${filteredBrands.length - INITIAL_BRANDS_LIMIT})`}
               </button>
             )}
           </fieldset>
