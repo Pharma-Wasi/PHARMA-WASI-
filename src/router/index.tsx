@@ -30,6 +30,10 @@ export const appRouter = createBrowserRouter([
       },
       { path: 'carrito', element: lazyRoute(() => import('@/pages/CartPage')) },
       { path: 'nosotros', element: lazyRoute(() => import('@/pages/AboutPage')) },
+      {
+        path: 'contacto',
+        element: lazyRoute(() => import('@/pages/ContactPage')),
+      },
       { path: '*', element: lazyRoute(() => import('@/pages/NotFoundPage')) },
     ],
   },

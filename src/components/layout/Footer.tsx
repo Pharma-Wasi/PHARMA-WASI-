@@ -68,12 +68,9 @@ export function Footer() {
               </li>
               <li className="footer__sep" aria-hidden="true">•</li>
               <li>
-                <a
-                  href={`mailto:${APP_CONFIG.contact.email}`}
-                  className="footer__link"
-                >
+                <Link to="/contacto" className="footer__link">
                   Contacto
-                </a>
+                </Link>
               </li>
             </ul>
           </nav>

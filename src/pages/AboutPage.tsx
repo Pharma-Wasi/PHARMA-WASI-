@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Compass, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { UiIcon3D } from '@/components/common/UiIcon3D'
 import type { UiIcon3DName } from '@/components/common/UiIcon3D'
@@ -36,7 +36,7 @@ export default function AboutPage() {
   useDocumentMeta({
     title: 'Nosotros',
     description:
-      'Conoce la historia, valores y ubicación de Farmacia Pharma-Wasi en Sacaba y Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad.',
+      'Conoce la misión, visión, historia y ubicación de Farmacia Pharma-Wasi en Sacaba y Cochabamba, Bolivia. La salud de tu hogar es nuestra prioridad.',
   })
 
   const whatsappUrl = buildGeneralInquiryUrl()
@@ -59,6 +59,9 @@ export default function AboutPage() {
                 Explorar catálogo
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
+              <Link to="/contacto" className="btn btn-secondary btn-lg">
+                Ir a Contacto
+              </Link>
             </div>
           </div>
 
@@ -73,6 +76,65 @@ export default function AboutPage() {
           </figure>
         </div>
       </header>
+
+      <section
+        id="mision-vision"
+        className="section about-purpose"
+        aria-labelledby="mission-vision-heading"
+      >
+        <div className="container">
+          <div className="section-header">
+            <div className="section-header__copy">
+              <span className="section-eyebrow">
+                Nuestro propósito en Sacaba y Cochabamba
+              </span>
+              <h2 id="mission-vision-heading" className="section-title">
+                Misión y Visión
+              </h2>
+              <p className="section-subtitle">
+                Cada recomendación y cada entrega nacen de un mismo compromiso:
+                cuidar a tu familia con cercanía, ética y respaldo profesional.
+              </p>
+            </div>
+          </div>
+
+          <div className="about-purpose__grid">
+            <article className="about-purpose-card about-purpose-card--mission">
+              <div
+                className="about-purpose-card__badge about-purpose-card__badge--mission"
+                aria-hidden="true"
+              >
+                <Target size={24} />
+              </div>
+              <h3 className="about-purpose-card__title">Nuestra Misión</h3>
+              <p className="about-purpose-card__text">
+                Brindar a las familias de Sacaba y Cochabamba acceso oportuno a
+                medicamentos originales, productos de cuidado personal y
+                orientación farmacéutica cálida y ética. Acompañamos el
+                bienestar de cada hogar desde nuestra sucursal y a través de una
+                atención ágil por WhatsApp, con entregas seguras a domicilio.
+              </p>
+            </article>
+
+            <article className="about-purpose-card about-purpose-card--vision">
+              <div
+                className="about-purpose-card__badge about-purpose-card__badge--vision"
+                aria-hidden="true"
+              >
+                <Compass size={24} />
+              </div>
+              <h3 className="about-purpose-card__title">Nuestra Visión</h3>
+              <p className="about-purpose-card__text">
+                Consolidarnos como la farmacia familiar referente en Sacaba y
+                Cochabamba por nuestra calidez humana, confianza profesional y
+                modernidad digital, integrando el trato cercano de siempre con
+                herramientas simples que acerquen la salud a cada hogar
+                boliviano sin esperas ni barreras.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
 
       <section className="section" aria-labelledby="standards-heading">
         <div className="container">

@@ -64,15 +64,6 @@ export function Navbar() {
     }
   }
 
-  function handleContactClick() {
-    setIsMobileMenuOpen(false)
-    setIsSearchOpen(false)
-    const footer = document.getElementById('contacto')
-    if (footer) {
-      footer.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }
-
   function closeMenus() {
     setIsMobileMenuOpen(false)
     setIsSearchOpen(false)
@@ -145,16 +136,14 @@ export function Navbar() {
               </NavLink>
             </li>
             <li>
-              <a
-                href="#contacto"
-                className="navbar__link"
-                onClick={(event) => {
-                  event.preventDefault()
-                  handleContactClick()
-                }}
+              <NavLink
+                to="/contacto"
+                className={({ isActive }) =>
+                  `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+                }
               >
                 Contacto
-              </a>
+              </NavLink>
             </li>
           </ul>
         </nav>
@@ -344,16 +333,15 @@ export function Navbar() {
                   </NavLink>
                 </li>
                 <li>
-                  <a
-                    href="#contacto"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      handleContactClick()
-                    }}
-                    className="navbar__mobile-link"
+                  <NavLink
+                    to="/contacto"
+                    onClick={closeMenus}
+                    className={({ isActive }) =>
+                      `navbar__mobile-link ${isActive ? 'navbar__mobile-link--active' : ''}`
+                    }
                   >
                     Contacto
-                  </a>
+                  </NavLink>
                 </li>
                 <li>
                   <Link
