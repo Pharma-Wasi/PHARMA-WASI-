@@ -52,13 +52,18 @@ export function buildCartOrderMessage(
 export function buildPrescriptionMessage(payload: {
   customerName: string
   fileName?: string
+  fileUrl?: string
   notes?: string
 }): string {
   const lines: string[] = [
     `Hola ${APP_CONFIG.name}, soy *${payload.customerName.trim()}* y deseo cotizar una receta médica.`,
   ]
 
-  if (payload.fileName) {
+  if (payload.fileUrl) {
+    lines.push('')
+    lines.push(`Ver receta adjunta (${payload.fileName ?? 'archivo'}):`)
+    lines.push(payload.fileUrl)
+  } else if (payload.fileName) {
     lines.push(`Archivo listo para adjuntar: ${payload.fileName}`)
   }
 
@@ -68,7 +73,11 @@ export function buildPrescriptionMessage(payload: {
   }
 
   lines.push('')
-  lines.push('A continuación envío la foto o PDF de la receta por este medio. ¡Gracias!')
+  lines.push(
+    payload.fileUrl
+      ? 'Por favor indícame disponibilidad y precio en Bs. ¡Gracias!'
+      : 'A continuación envío la foto o PDF de la receta por este medio. ¡Gracias!',
+  )
 
   return lines.join('\n')
 }

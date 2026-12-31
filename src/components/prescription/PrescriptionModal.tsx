@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
   CheckCircle2,
+  ClipboardCheck,
   ExternalLink,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react'
@@ -10,6 +12,13 @@ import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
+import {
+  canShareFileNatively,
+  copyImageToClipboard,
+  preparePrescriptionFile,
+  sharePrescriptionNatively,
+  uploadPrescriptionFile,
+} from '@/utils/prescriptionClient'
 import { buildPrescriptionMessage, buildWhatsAppUrl } from '@/utils/whatsapp'
 import './PrescriptionModal.css'
 
@@ -26,9 +35,17 @@ export function PrescriptionModal() {
   const [customerName, setCustomerName] = useState('')
   const [notes, setNotes] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [preparedFile, setPreparedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null)
+  const [submittedMessage, setSubmittedMessage] = useState('')
+  const [uploadedFileUrl, setUploadedFileUrl] = useState<string | null>(null)
+  const [uploadedExpiresDays, setUploadedExpiresDays] = useState<number>(7)
+  const [copiedToClipboard, setCopiedToClipboard] = useState(false)
+  const [popupBlocked, setPopupBlocked] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [shareError, setShareError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -64,7 +81,11 @@ export function PrescriptionModal() {
       setPreviewUrl(null)
     }
     setSelectedFile(file)
+    setPreparedFile(null)
+    setUploadedFileUrl(null)
+    setCopiedToClipboard(false)
     setErrorMessage(null)
+    setShareError(null)
     if (file && file.type.startsWith('image/')) {
       setPreviewUrl(URL.createObjectURL(file))
     }
@@ -76,19 +97,35 @@ export function PrescriptionModal() {
       setPreviewUrl(null)
     }
     setSelectedFile(null)
+    setPreparedFile(null)
+    setUploadedFileUrl(null)
+    setCopiedToClipboard(false)
+    setShareError(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
   }
 
-  function handleResetAndClose() {
+  function resetSubmissionState() {
     setSubmittedUrl(null)
+    setSubmittedMessage('')
+    setUploadedFileUrl(null)
+    setCopiedToClipboard(false)
+    setPopupBlocked(false)
     setErrorMessage(null)
+    setShareError(null)
+  }
+
+  function handleResetAndClose() {
+    if (isSubmitting) return
+    resetSubmissionState()
     closeModal()
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isSubmitting) return
+
     if (!customerName.trim()) {
       setErrorMessage('Por favor ingresa tu nombre para atender tu cotización.')
       return
@@ -101,15 +138,86 @@ export function PrescriptionModal() {
     }
 
     setErrorMessage(null)
-    const message = buildPrescriptionMessage({
-      customerName,
-      fileName: selectedFile?.name,
-      notes,
-    })
-    const url = buildWhatsAppUrl(message)
-    setSubmittedUrl(url)
-    window.open(url, '_blank', 'noopener,noreferrer')
+    setShareError(null)
+    setUploadedFileUrl(null)
+    setCopiedToClipboard(false)
+    setPopupBlocked(false)
+    setIsSubmitting(true)
+
+    let nextFileUrl: string | undefined
+    let nextExpiresDays = 7
+    let nextCopied = false
+    let nextPreparedFile: File | null = null
+
+    try {
+      if (selectedFile) {
+        try {
+          nextPreparedFile = await preparePrescriptionFile(selectedFile)
+          setPreparedFile(nextPreparedFile)
+        } catch (err) {
+          setErrorMessage(
+            err instanceof Error
+              ? err.message
+              : 'No pudimos preparar tu archivo. Intenta con una foto JPG o PNG.',
+          )
+          return
+        }
+
+        const uploadResult = await uploadPrescriptionFile(nextPreparedFile)
+        if (uploadResult.ok) {
+          nextFileUrl = uploadResult.url
+          nextExpiresDays = uploadResult.expiresInDays
+          setUploadedFileUrl(uploadResult.url)
+          setUploadedExpiresDays(uploadResult.expiresInDays)
+        } else if (uploadResult.reason === 'validation') {
+          setErrorMessage(
+            uploadResult.message ??
+              'El archivo no es válido. Sube una imagen JPG, PNG, WebP o PDF de hasta 4 MB.',
+          )
+          return
+        } else {
+          // Modo respaldo: copia imagen al portapapeles en escritorio si es posible
+          nextCopied = await copyImageToClipboard(nextPreparedFile)
+          setCopiedToClipboard(nextCopied)
+        }
+      }
+
+      const message = buildPrescriptionMessage({
+        customerName,
+        fileName: selectedFile?.name,
+        fileUrl: nextFileUrl,
+        notes,
+      })
+      const url = buildWhatsAppUrl(message)
+
+      setSubmittedMessage(message)
+      setSubmittedUrl(url)
+      setUploadedExpiresDays(nextExpiresDays)
+
+      const opened = window.open(url, '_blank', 'noopener,noreferrer')
+      setPopupBlocked(!opened)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
+
+  async function handleNativeShare() {
+    const fileToShare = preparedFile ?? selectedFile
+    if (!fileToShare) return
+    setShareError(null)
+    const ok = await sharePrescriptionNatively(fileToShare, submittedMessage)
+    if (!ok) {
+      setShareError(
+        'Si tu dispositivo no abrió WhatsApp con el archivo, toca el botón verde y adjúntalo con el ícono de clip (📎).',
+      )
+    }
+  }
+
+  const shareableFile = preparedFile ?? selectedFile
+  const showNativeShare =
+    Boolean(submittedUrl) &&
+    !uploadedFileUrl &&
+    canShareFileNatively(shareableFile)
 
   return (
     <div className="rx-modal-root">
@@ -138,6 +246,7 @@ export function PrescriptionModal() {
             className="rx-modal__close"
             onClick={handleResetAndClose}
             aria-label="Cerrar ventana de receta"
+            disabled={isSubmitting}
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -146,17 +255,90 @@ export function PrescriptionModal() {
         {submittedUrl ? (
           <div className="rx-modal__success" role="status">
             <span className="rx-modal__success-icon" aria-hidden="true">
-              <CheckCircle2 size={32} />
+              <CheckCircle2 size={30} />
             </span>
             <h3 className="rx-modal__success-title">
-              ¡Mensaje listo para WhatsApp!
+              {uploadedFileUrl
+                ? '¡Receta lista y enlazada!'
+                : '¡Mensaje listo para WhatsApp!'}
             </h3>
+
+            {selectedFile && (
+              <div className="rx-success-file">
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="Vista previa de receta"
+                    className="rx-success-file__thumb"
+                  />
+                ) : (
+                  <UiIcon3D name="receta" size={48} variant="surface" eager />
+                )}
+                <div className="rx-success-file__info">
+                  <strong className="rx-success-file__name">
+                    {selectedFile.name}
+                  </strong>
+                  {uploadedFileUrl ? (
+                    <span className="rx-success-badge rx-success-badge--ok">
+                      Enlace incluido en el mensaje ({uploadedExpiresDays} días)
+                    </span>
+                  ) : copiedToClipboard ? (
+                    <span className="rx-success-badge rx-success-badge--info">
+                      <ClipboardCheck size={12} aria-hidden="true" />
+                      Foto copiada al portapapeles
+                    </span>
+                  ) : (
+                    <span className="rx-success-badge rx-success-badge--warn">
+                      Lista para adjuntar con el clip (📎)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
             <p className="rx-modal__success-text">
-              Preparamos tu solicitud para el equipo farmacéutico de{' '}
-              <strong>{APP_CONFIG.name}</strong> ({APP_CONFIG.whatsappDisplay}).
-              Recuerda adjuntar la foto o PDF de tu receta directamente en el
-              chat.
+              {uploadedFileUrl ? (
+                <>
+                  El enlace directo a tu receta ya va incluido en el mensaje
+                  para <strong>{APP_CONFIG.name}</strong> (
+                  {APP_CONFIG.whatsappDisplay}). El farmacéutico podrá verla de
+                  inmediato al recibir tu chat.
+                </>
+              ) : copiedToClipboard ? (
+                <>
+                  Al abrir WhatsApp, presiona <strong>Pegar (Ctrl+V)</strong> en
+                  el chat para enviar la foto junto con tu mensaje a{' '}
+                  <strong>{APP_CONFIG.name}</strong>.
+                </>
+              ) : selectedFile ? (
+                <>
+                  Preparamos tu mensaje para <strong>{APP_CONFIG.name}</strong>{' '}
+                  ({APP_CONFIG.whatsappDisplay}). Adjunta tu archivo en el chat
+                  con el ícono de clip (📎) o usa el botón de compartir en tu
+                  celular.
+                </>
+              ) : (
+                <>
+                  Preparamos tu solicitud para el equipo farmacéutico de{' '}
+                  <strong>{APP_CONFIG.name}</strong> (
+                  {APP_CONFIG.whatsappDisplay}).
+                </>
+              )}
             </p>
+
+            {popupBlocked && (
+              <p className="rx-modal__popup-hint">
+                Tu navegador bloqueó la apertura automática. Toca el botón verde
+                de abajo para abrir WhatsApp.
+              </p>
+            )}
+
+            {shareError && (
+              <p className="rx-modal__error" role="alert">
+                {shareError}
+              </p>
+            )}
+
             <div className="rx-modal__success-actions">
               <a
                 href={submittedUrl}
@@ -166,15 +348,41 @@ export function PrescriptionModal() {
                 className="btn btn-whatsapp btn-block"
               >
                 <WhatsAppIcon3D size={22} />
-                Abrir WhatsApp nuevamente
+                {uploadedFileUrl
+                  ? 'Abrir WhatsApp con mi receta'
+                  : 'Abrir WhatsApp'}
                 <ExternalLink size={15} aria-hidden="true" />
               </a>
+
+              {showNativeShare && (
+                <button
+                  type="button"
+                  id="rx-native-share-btn"
+                  className="btn btn-primary btn-block"
+                  onClick={handleNativeShare}
+                >
+                  <Share2 size={16} aria-hidden="true" />
+                  Compartir foto/PDF desde tu celular
+                </button>
+              )}
+
+              {uploadedFileUrl && (
+                <a
+                  href={uploadedFileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="rx-view-uploaded-link"
+                  className="btn btn-secondary btn-block"
+                >
+                  Ver foto/PDF subido
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+
               <button
                 type="button"
                 className="btn btn-secondary btn-block"
-                onClick={() => {
-                  setSubmittedUrl(null)
-                }}
+                onClick={resetSubmissionState}
               >
                 Editar solicitud
               </button>
@@ -197,6 +405,7 @@ export function PrescriptionModal() {
                 accept="image/*,.pdf"
                 className="sr-only"
                 onChange={handleFileChange}
+                disabled={isSubmitting}
               />
 
               {selectedFile ? (
@@ -226,6 +435,7 @@ export function PrescriptionModal() {
                     className="rx-file-preview__remove"
                     onClick={handleRemoveFile}
                     aria-label="Quitar archivo"
+                    disabled={isSubmitting}
                   >
                     <Trash2 size={16} aria-hidden="true" />
                   </button>
@@ -248,7 +458,7 @@ export function PrescriptionModal() {
                     Selecciona una foto o PDF de tu receta
                   </strong>
                   <span className="rx-upload-label__hint">
-                    Formatos permitidos: JPG, PNG o PDF
+                    Formatos permitidos: JPG, PNG, WebP o PDF (máx. 4 MB)
                   </span>
                 </label>
               )}
@@ -268,6 +478,7 @@ export function PrescriptionModal() {
                   setCustomerName(event.target.value)
                   setErrorMessage(null)
                 }}
+                disabled={isSubmitting}
                 required
               />
             </div>
@@ -286,6 +497,7 @@ export function PrescriptionModal() {
                   setNotes(event.target.value)
                   setErrorMessage(null)
                 }}
+                disabled={isSubmitting}
               />
             </div>
 
@@ -296,8 +508,9 @@ export function PrescriptionModal() {
             )}
 
             <p className="rx-modal__note">
-              Al presionar enviar se abrirá WhatsApp con tu mensaje preparado
-              para que adjuntes la imagen o PDF en el chat con un farmacéutico.
+              Al presionar enviar prepararemos tu receta de forma segura y
+              abriremos WhatsApp con el enlace directo a tu foto o PDF (o lista
+              para adjuntar si no hay conexión al almacenamiento).
             </p>
 
             <div className="rx-modal__actions">
@@ -305,6 +518,7 @@ export function PrescriptionModal() {
                 type="button"
                 className="btn btn-secondary"
                 onClick={handleResetAndClose}
+                disabled={isSubmitting}
               >
                 Cancelar
               </button>
@@ -312,9 +526,19 @@ export function PrescriptionModal() {
                 type="submit"
                 id="rx-submit-whatsapp-btn"
                 className="btn btn-whatsapp"
+                disabled={isSubmitting}
               >
-                <WhatsAppIcon3D size={22} />
-                Enviar receta por WhatsApp
+                {isSubmitting ? (
+                  <>
+                    <span className="rx-spinner" aria-hidden="true" />
+                    Subiendo receta...
+                  </>
+                ) : (
+                  <>
+                    <WhatsAppIcon3D size={22} />
+                    Enviar receta por WhatsApp
+                  </>
+                )}
               </button>
             </div>
           </form>
