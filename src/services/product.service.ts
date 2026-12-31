@@ -1,4 +1,9 @@
 import { APP_CONFIG } from '@/config/app.config'
+import {
+  getCategoryFallbackImage,
+  getUnifiedCategoryInfos,
+  resolveUnifiedCategoryId,
+} from '@/config/categories'
 import type { CategoryInfo, Product, ProductCategoryId } from '@/types'
 
 interface CatalogPayload {
@@ -26,18 +31,51 @@ function buildCatalogUrl(resource: 'catalog' | 'products' | 'categories'): strin
   return `${base}${separator}resource=${resource}`
 }
 
+function mergeOfficialCategories(rawCategories: CategoryInfo[]): CategoryInfo[] {
+  const official = getUnifiedCategoryInfos()
+  const seen = new Set<string>(official.map((category) => category.id))
+  const extras = rawCategories.filter((category) => {
+    if (!category?.id || seen.has(category.id)) return false
+    seen.add(category.id)
+    return true
+  })
+  return [...official, ...extras]
+}
+
 function normalizeCatalogPayload(raw: unknown): CatalogPayload {
   if (!raw || typeof raw !== 'object') {
     return EMPTY_CATALOG
   }
 
   const record = raw as Partial<{ products: unknown; categories: unknown; degraded: unknown }>
-  const products = Array.isArray(record.products)
+  const rawProducts = Array.isArray(record.products)
     ? (record.products as Product[])
     : []
-  const categories = Array.isArray(record.categories)
+  const rawCategories = Array.isArray(record.categories)
     ? (record.categories as CategoryInfo[])
     : []
+
+  const products = rawProducts.map((product) => {
+    const resolvedCategory = resolveUnifiedCategoryId(product)
+    const image =
+      typeof product.image === 'string' &&
+      product.image.startsWith('/images/cat-')
+        ? getCategoryFallbackImage(resolvedCategory)
+        : product.image
+    if (product.category === resolvedCategory && product.image === image) {
+      return product
+    }
+    return {
+      ...product,
+      category: resolvedCategory,
+      image,
+    }
+  })
+
+  const categories =
+    products.length > 0 || rawCategories.length > 0
+      ? mergeOfficialCategories(rawCategories)
+      : []
 
   return {
     products,
@@ -141,5 +179,8 @@ export async function getCategoryById(
   const trimmed = id.trim()
   if (!trimmed) return undefined
   const { categories } = await fetchCatalog()
-  return categories.find((category) => category.id === trimmed)
+  return (
+    categories.find((category) => category.id === trimmed) ??
+    getUnifiedCategoryInfos().find((category) => category.id === trimmed)
+  )
 }
