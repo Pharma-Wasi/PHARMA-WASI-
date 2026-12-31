@@ -40,6 +40,7 @@ export default function AboutPage() {
   })
 
   const whatsappUrl = buildGeneralInquiryUrl()
+  const formattedHours = STORE_HOURS.replace(/^horario:\s*/i, '').trim()
 
   return (
     <div className="about-page">
@@ -213,72 +214,176 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <ul className="about-contact__grid">
-            <li className="about-contact__card">
-              <UiIcon3D
-                name="ubicacion"
-                size={38}
-                variant="surface"
-                className="about-contact__icon-3d"
-              />
-              <div>
-                <strong>Sucursal Pharma-Wasi</strong>
-                <p>
-                  <a
-                    href={APP_CONFIG.contact.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+          <div className="about-contact__grid">
+            <article className="about-contact__card">
+              <div className="about-contact__card-head">
+                <UiIcon3D
+                  name="ubicacion"
+                  size={42}
+                  variant="surface"
+                  className="about-contact__icon-3d"
+                />
+                <div className="about-contact__head-copy">
+                  <span className="about-contact__eyebrow">UBICACIÓN</span>
+                  <h3 className="about-contact__title">Sucursal Pharma-Wasi</h3>
+                </div>
+              </div>
+              <div className="about-contact__card-body">
+                <p className="about-contact__desc">
+                  {APP_CONFIG.contact.address}
+                </p>
+              </div>
+              <a
+                href={APP_CONFIG.contact.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="about-contact__action"
+              >
+                Abrir en Google Maps
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
+            </article>
+
+            <article className="about-contact__card">
+              <div className="about-contact__card-head">
+                <UiIcon3D
+                  name="whatsapp"
+                  size={42}
+                  variant="surface"
+                  className="about-contact__icon-3d"
+                />
+                <div className="about-contact__head-copy">
+                  <span className="about-contact__eyebrow">
+                    ATENCIÓN INMEDIATA
+                  </span>
+                  <h3 className="about-contact__title">WhatsApp directo</h3>
+                </div>
+              </div>
+              <div className="about-contact__card-body">
+                <p className="about-contact__value about-contact__value--wa">
+                  {APP_CONFIG.whatsappDisplay}
+                </p>
+                <p className="about-contact__desc">
+                  Cotizaciones, disponibilidad de medicamentos y envíos a
+                  domicilio.
+                </p>
+              </div>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="about-contact__action about-contact__action--wa"
+              >
+                Escribir por WhatsApp
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
+            </article>
+
+            <article className="about-contact__card">
+              <div className="about-contact__card-head">
+                <UiIcon3D
+                  name="reloj"
+                  size={42}
+                  variant="surface"
+                  className="about-contact__icon-3d"
+                />
+                <div className="about-contact__head-copy">
+                  <span className="about-contact__eyebrow">TODOS LOS DÍAS</span>
+                  <h3 className="about-contact__title">Horario de atención</h3>
+                </div>
+              </div>
+              <div className="about-contact__card-body">
+                <p className="about-contact__value">{formattedHours}</p>
+                <p className="about-contact__desc">
+                  Atención continua en sucursal y orientación farmacéutica
+                  profesional.
+                </p>
+              </div>
+            </article>
+
+            <article className="about-contact__card">
+              <div className="about-contact__card-head">
+                <UiIcon3D
+                  name="correo"
+                  size={42}
+                  variant="surface"
+                  className="about-contact__icon-3d"
+                />
+                <div className="about-contact__head-copy">
+                  <span className="about-contact__eyebrow">
+                    CONTACTO OFICIAL
+                  </span>
+                  <h3 className="about-contact__title">Correo electrónico</h3>
+                </div>
+              </div>
+              <div className="about-contact__card-body">
+                <a
+                  href={`mailto:${APP_CONFIG.contact.email}`}
+                  className="about-contact__email"
+                >
+                  {APP_CONFIG.contact.email}
+                </a>
+                <p className="about-contact__desc">
+                  Consultas generales, sugerencias y atención al cliente.
+                </p>
+              </div>
+            </article>
+
+            <article className="about-contact__social-card">
+              <div className="about-contact__social-copy">
+                <span className="about-contact__eyebrow">
+                  COMUNIDAD PHARMA-WASI
+                </span>
+                <h3 className="about-contact__social-title">
+                  Síguenos en nuestras redes sociales
+                </h3>
+                <p className="about-contact__social-desc">
+                  Consejos de salud, promociones y novedades de nuestra farmacia
+                  en Sacaba y Cochabamba.
+                </p>
+              </div>
+
+              <div className="about-contact__social-actions">
+                <a
+                  href={APP_CONFIG.social.facebook.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="about-social-facebook"
+                  className="about-social-btn about-social-btn--facebook"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
                   >
-                    {APP_CONFIG.contact.address}
-                  </a>
-                </p>
+                    <path d="M13.5 22v-8.2h2.75l.42-3.2H13.5V8.55c0-.93.26-1.56 1.59-1.56h1.7V4.12c-.3-.04-1.3-.12-2.47-.12-2.45 0-4.12 1.49-4.12 4.24v2.36H7.43v3.2h2.77V22h3.3z" />
+                  </svg>
+                  Seguir en Facebook
+                </a>
+
+                <a
+                  href={APP_CONFIG.social.tiktok.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="about-social-tiktok"
+                  className="about-social-btn about-social-btn--tiktok"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66 6.34 6.34 0 0 0 9.34 22a6.34 6.34 0 0 0 6.34-6.34V8.81a8.27 8.27 0 0 0 4.83 1.55V6.91a4.85 4.85 0 0 1-.92-.22z" />
+                  </svg>
+                  Seguir en TikTok
+                </a>
               </div>
-            </li>
-            <li className="about-contact__card">
-              <UiIcon3D
-                name="whatsapp"
-                size={38}
-                variant="surface"
-                className="about-contact__icon-3d"
-              />
-              <div>
-                <strong>WhatsApp directo</strong>
-                <p>
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                    {APP_CONFIG.whatsappDisplay}
-                  </a>
-                </p>
-              </div>
-            </li>
-            <li className="about-contact__card">
-              <UiIcon3D
-                name="correo"
-                size={38}
-                variant="surface"
-                className="about-contact__icon-3d"
-              />
-              <div>
-                <strong>Correo electrónico</strong>
-                <p>
-                  <a href={`mailto:${APP_CONFIG.contact.email}`}>
-                    {APP_CONFIG.contact.email}
-                  </a>
-                </p>
-              </div>
-            </li>
-            <li className="about-contact__card">
-              <UiIcon3D
-                name="reloj"
-                size={38}
-                variant="surface"
-                className="about-contact__icon-3d"
-              />
-              <div>
-                <strong>Horario de atención</strong>
-                <p>{STORE_HOURS}</p>
-              </div>
-            </li>
-          </ul>
+            </article>
+          </div>
         </div>
       </section>
     </div>
