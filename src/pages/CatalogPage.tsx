@@ -143,8 +143,7 @@ export default function CatalogPage() {
               <UiIcon3D name="receta" size={24} variant="surface" eager />
               <span>
                 ¿Tienes receta médica?{' '}
-                <strong>Enviar receta por WhatsApp</strong> y te cotizamos al
-                instante
+                <strong>Enviar receta por WhatsApp</strong>
               </span>
             </a>
 
@@ -165,10 +164,15 @@ export default function CatalogPage() {
 
             <span className="catalog-info-strip__sep" aria-hidden="true" />
 
-            <div className="catalog-info-strip__item">
+            <a
+              href={APP_CONFIG.contact.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="catalog-info-strip__item catalog-info-strip__map"
+            >
               <UiIcon3D name="ubicacion" size={24} variant="surface" eager />
               <span>Sacaba y Cochabamba | Envíos a domicilio</span>
-            </div>
+            </a>
           </div>
         </header>
 

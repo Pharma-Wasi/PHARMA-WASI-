@@ -36,6 +36,7 @@ export const APP_CONFIG = {
     address:
       'Av. Villazón Km 7 1/2, frente al Surtidor Q.K., esq. Calle Asunción, Sacaba, Cochabamba, Bolivia',
     shortAddress: 'Av. Villazón Km 7 1/2, Sacaba',
+    mapsUrl: 'https://maps.app.goo.gl/JP2MVp6nZyNMqK9G6',
     city: 'Sacaba, Cochabamba',
     country: 'Bolivia',
     hours: STORE_HOURS,

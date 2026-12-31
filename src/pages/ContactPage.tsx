@@ -36,9 +36,7 @@ export default function ContactPage() {
     'una consulta farmacéutica o pedido',
   )
   const prescriptionWhatsAppUrl = buildPrescriptionWhatsAppUrl()
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    APP_CONFIG.contact.address,
-  )}`
+  const mapsUrl = APP_CONFIG.contact.mapsUrl
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

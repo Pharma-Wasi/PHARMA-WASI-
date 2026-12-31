@@ -190,7 +190,15 @@ export default function AboutPage() {
               />
               <div>
                 <strong>Sucursal Pharma-Wasi</strong>
-                <p>{APP_CONFIG.contact.address}</p>
+                <p>
+                  <a
+                    href={APP_CONFIG.contact.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {APP_CONFIG.contact.address}
+                  </a>
+                </p>
               </div>
             </li>
             <li className="about-contact__card">
