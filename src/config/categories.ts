@@ -25,6 +25,7 @@ export interface UnifiedCategoryDefinition {
   ctaLabel: string
   pastelBg: string
   cardTint: string
+  bannerImage: string
   group: CategoryFilterGroup
 }
 
@@ -37,6 +38,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Explorar medicamentos',
     pastelBg: '#e8f3fe',
     cardTint: '#f2f7fd',
+    bannerImage: '/images/categories/medicamentos.webp',
     group: 'medicamentos',
   },
   {
@@ -47,6 +49,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#fef3d9',
     cardTint: '#fff9eb',
+    bannerImage: '/images/categories/vitaminas.webp',
     group: 'bienestar',
   },
   {
@@ -57,6 +60,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#e4f6f4',
     cardTint: '#f1fbf9',
+    bannerImage: '/images/categories/cuidado-personal.webp',
     group: 'bienestar',
   },
   {
@@ -67,6 +71,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#fceee8',
     cardTint: '#fff7f3',
+    bannerImage: '/images/categories/dermocosmetica.webp',
     group: 'bienestar',
   },
   {
@@ -77,6 +82,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#ebf2fe',
     cardTint: '#f4f7fe',
+    bannerImage: '/images/categories/mama-y-bebe.webp',
     group: 'bienestar',
   },
   {
@@ -87,6 +93,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#fceaea',
     cardTint: '#fff4f4',
+    bannerImage: '/images/categories/primeros-auxilios.webp',
     group: 'medicamentos',
   },
   {
@@ -97,6 +104,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#e7f0fb',
     cardTint: '#f2f7fd',
+    bannerImage: '/images/categories/equipos-medicos.webp',
     group: 'medicamentos',
   },
   {
@@ -107,6 +115,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#eef2fb',
     cardTint: '#f6f8fd',
+    bannerImage: '/images/categories/nutricion.webp',
     group: 'bienestar',
   },
   {
@@ -117,6 +126,7 @@ export const UNIFIED_CATEGORIES: ReadonlyArray<UnifiedCategoryDefinition> = [
     ctaLabel: 'Ver productos',
     pastelBg: '#e6f5f9',
     cardTint: '#f2fafc',
+    bannerImage: '/images/categories/cuidado-bucal.webp',
     group: 'bienestar',
   },
 ] as const

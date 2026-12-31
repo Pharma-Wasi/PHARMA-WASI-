@@ -291,7 +291,7 @@ export default function CategoriesPage() {
 
         {visibleCategories.length > 0 ? (
           <div className="categories-grid">
-            {visibleCategories.map((category) => {
+            {visibleCategories.map((category, index) => {
               const count = liveCounts[category.id]
               const countLabel = isLoading
                 ? 'Cargando…'
@@ -312,23 +312,39 @@ export default function CategoriesPage() {
                   id={`category-card-${category.id}`}
                   className="cat-card"
                 >
-                  <div className="cat-card__top">
+                  <div className="cat-card__banner">
+                    <img
+                      src={category.bannerImage}
+                      alt=""
+                      width={800}
+                      height={320}
+                      loading={index < 3 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                      className="cat-card__banner-img"
+                    />
                     <span className="cat-card__oval">
-                      <CategoryIllustration id={category.id} size={76} />
+                      <CategoryIllustration
+                        id={category.id}
+                        size={96}
+                        eager={index < 3}
+                      />
                     </span>
                   </div>
 
-                  <div className="cat-card__body">
-                    <h2 className="cat-card__title">{category.name}</h2>
-                    <p className="cat-card__subtitle">{category.subtitle}</p>
-                  </div>
+                  <div className="cat-card__content">
+                    <div className="cat-card__body">
+                      <h2 className="cat-card__title">{category.name}</h2>
+                      <p className="cat-card__subtitle">{category.subtitle}</p>
+                    </div>
 
-                  <div className="cat-card__footer">
-                    <span className="cat-card__count">{countLabel}</span>
-                    <span className="cat-card__cta">
-                      {category.ctaLabel}
-                      <ArrowRight size={14} aria-hidden="true" />
-                    </span>
+                    <div className="cat-card__footer">
+                      <span className="cat-card__count">{countLabel}</span>
+                      <span className="cat-card__cta">
+                        {category.ctaLabel}
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               )
