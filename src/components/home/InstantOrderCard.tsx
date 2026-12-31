@@ -1,4 +1,4 @@
-import { Upload } from 'lucide-react'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
@@ -74,7 +74,7 @@ export function InstantOrderCard() {
             className="btn btn-primary instant-card__btn"
             onClick={openModal}
           >
-            <Upload size={16} aria-hidden="true" />
+            <UiIcon3D name="receta" size={22} variant="badge" />
             Subir Foto / PDF
           </button>
         </div>

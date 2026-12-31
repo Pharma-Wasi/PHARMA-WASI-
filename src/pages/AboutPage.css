@@ -57,18 +57,18 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-.about-standard-card__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
+.about-standard-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.about-standard-card__medallion {
   margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary);
 }
 
 .about-standard-card__title {
@@ -99,22 +99,20 @@
 
 .about-contact__card {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
   padding: var(--space-5);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-.about-contact__card svg {
-  flex-shrink: 0;
-  margin-top: 0.15rem;
-  color: var(--color-primary);
-}
-
-.about-contact__wa-icon {
-  margin-top: 0.05rem;
+.about-contact__card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-xs);
 }
 
 .about-contact__card strong {

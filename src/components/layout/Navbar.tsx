@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { FileText, Menu, Search, ShoppingCart, X } from 'lucide-react'
+import { Menu, Search, ShoppingCart, X } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { formatCurrency } from '@/utils/format'
@@ -233,7 +234,7 @@ export function Navbar() {
             className="btn btn-primary navbar__rx-btn"
             onClick={handleOpenPrescription}
           >
-            <FileText size={16} aria-hidden="true" />
+            <UiIcon3D name="receta" size={22} variant="badge" eager />
             Subir Receta
           </button>
 
@@ -373,7 +374,7 @@ export function Navbar() {
               className="btn btn-primary btn-block"
               onClick={handleOpenPrescription}
             >
-              <FileText size={16} aria-hidden="true" />
+              <UiIcon3D name="receta" size={22} variant="badge" />
               Subir Receta
             </button>
           </div>

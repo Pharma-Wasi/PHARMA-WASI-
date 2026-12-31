@@ -3,10 +3,10 @@ import type { ChangeEvent, FormEvent } from 'react'
 import {
   CheckCircle2,
   ExternalLink,
-  FileText,
   Trash2,
   X,
 } from 'lucide-react'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
@@ -208,9 +208,7 @@ export function PrescriptionModal() {
                       className="rx-file-preview__thumb"
                     />
                   ) : (
-                    <span className="rx-file-preview__doc" aria-hidden="true">
-                      <FileText size={26} />
-                    </span>
+                    <UiIcon3D name="receta" size={56} variant="surface" eager />
                   )}
                   <div className="rx-file-preview__info">
                     <strong

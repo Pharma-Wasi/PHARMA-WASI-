@@ -1,0 +1,99 @@
+.ui-icon-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 28%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ffffff 0%, #e5eef6 100%);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-icon-3d--badge {
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(10, 37, 64, 0.18);
+}
+
+.ui-icon-3d--surface {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 3px 10px rgba(10, 37, 64, 0.08);
+}
+
+.ui-icon-3d--medallion {
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 18px rgba(10, 37, 64, 0.09);
+}
+
+.ui-icon-3d__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ui-icon-3d--badge .ui-icon-3d__img {
+  transform: scale(1.16);
+}
+
+.ui-icon-3d--surface .ui-icon-3d__img {
+  transform: scale(1.12);
+}
+
+.ui-icon-3d--medallion .ui-icon-3d__img {
+  transform: scale(1.06);
+}
+
+a:hover .ui-icon-3d--badge .ui-icon-3d__img,
+a:focus-visible .ui-icon-3d--badge .ui-icon-3d__img,
+button:hover .ui-icon-3d--badge .ui-icon-3d__img,
+button:focus-visible .ui-icon-3d--badge .ui-icon-3d__img {
+  transform: scale(1.25);
+}
+
+a:active .ui-icon-3d--badge .ui-icon-3d__img,
+button:active .ui-icon-3d--badge .ui-icon-3d__img {
+  transform: scale(1.22);
+}
+
+a:hover .ui-icon-3d--surface .ui-icon-3d__img,
+a:focus-visible .ui-icon-3d--surface .ui-icon-3d__img,
+button:hover .ui-icon-3d--surface .ui-icon-3d__img,
+button:focus-visible .ui-icon-3d--surface .ui-icon-3d__img,
+.about-contact__card:hover .ui-icon-3d--surface .ui-icon-3d__img,
+.rx-file-preview:hover .ui-icon-3d--surface .ui-icon-3d__img {
+  transform: scale(1.22);
+}
+
+a:active .ui-icon-3d--surface .ui-icon-3d__img,
+button:active .ui-icon-3d--surface .ui-icon-3d__img,
+.about-contact__card:active .ui-icon-3d--surface .ui-icon-3d__img,
+.rx-file-preview:active .ui-icon-3d--surface .ui-icon-3d__img {
+  transform: scale(1.19);
+}
+
+.about-standard-card:hover .ui-icon-3d--medallion,
+.about-contact__card:hover .ui-icon-3d--surface {
+  transform: translateY(-2px);
+}
+
+.about-standard-card:hover .ui-icon-3d--medallion .ui-icon-3d__img {
+  transform: scale(1.15);
+}
+
+.about-standard-card:active .ui-icon-3d--medallion .ui-icon-3d__img {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-icon-3d,
+  .ui-icon-3d__img {
+    transition: none;
+  }
+}

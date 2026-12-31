@@ -64,11 +64,6 @@
   text-decoration: underline;
 }
 
-.catalog-info-strip__icon--orange {
-  flex-shrink: 0;
-  color: var(--color-primary);
-}
-
 .catalog-info-strip__sep {
   display: none;
   width: 1px;

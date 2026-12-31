@@ -1,5 +1,6 @@
-import { FileText, Minus, Plus, Trash2 } from 'lucide-react'
+import { Minus, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import type { CartItem } from '@/types'
 import { formatCurrency } from '@/utils/format'
 import './CartItemRow.css'
@@ -55,7 +56,7 @@ export function CartItemRow({
             <p className="cart-item__meta">{product.presentation}</p>
             {product.requiresPrescription && (
               <span className="badge badge-rx cart-item__rx-badge">
-                <FileText size={11} aria-hidden="true" />
+                <UiIcon3D name="receta" size={15} variant="badge" />
                 Requiere receta
               </span>
             )}

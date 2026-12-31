@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, FileText, MapPin } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProductCatalog } from '@/components/catalog/ProductCatalog'
-import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -138,11 +138,7 @@ export default function CatalogPage() {
               className="catalog-info-strip__item catalog-info-strip__btn"
               onClick={openModal}
             >
-              <FileText
-                size={16}
-                className="catalog-info-strip__icon--orange"
-                aria-hidden="true"
-              />
+              <UiIcon3D name="receta" size={24} variant="surface" eager />
               <span>
                 ¿Tienes receta médica? Súbela aquí y preparamos tu pedido
               </span>
@@ -156,7 +152,7 @@ export default function CatalogPage() {
               rel="noopener noreferrer"
               className="catalog-info-strip__item catalog-info-strip__wa"
             >
-              <WhatsAppIcon3D size={22} variant="surface" />
+              <UiIcon3D name="whatsapp" size={24} variant="surface" eager />
               <span>
                 Pedidos rápidos por WhatsApp:{' '}
                 <strong>{APP_CONFIG.whatsappDisplay}</strong>
@@ -166,11 +162,7 @@ export default function CatalogPage() {
             <span className="catalog-info-strip__sep" aria-hidden="true" />
 
             <div className="catalog-info-strip__item">
-              <MapPin
-                size={16}
-                className="catalog-info-strip__icon--orange"
-                aria-hidden="true"
-              />
+              <UiIcon3D name="ubicacion" size={24} variant="surface" eager />
               <span>Sacaba y Cochabamba | Envíos a domicilio</span>
             </div>
           </div>

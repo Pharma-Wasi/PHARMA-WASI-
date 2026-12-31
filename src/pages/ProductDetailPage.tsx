@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  FileText,
   Minus,
   Plus,
   ShoppingBag,
@@ -13,6 +12,7 @@ import {
 import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { PageLoader } from '@/components/common/PageLoader'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -192,7 +192,7 @@ export default function ProductDetailPage() {
               >
                 {product.requiresPrescription ? (
                   <>
-                    <FileText size={12} aria-hidden="true" />
+                    <UiIcon3D name="receta" size={16} variant="badge" />
                     Con receta médica
                   </>
                 ) : (

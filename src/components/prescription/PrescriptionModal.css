@@ -176,17 +176,6 @@
   border: 1px solid var(--color-border);
 }
 
-.rx-file-preview__doc {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary-active);
-}
-
 .rx-file-preview__info {
   display: flex;
   flex-direction: column;

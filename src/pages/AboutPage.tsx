@@ -1,39 +1,36 @@
-import {
-  ArrowRight,
-  Clock,
-  HeartHandshake,
-  Mail,
-  MapPin,
-  ShieldCheck,
-  ThermometerSnowflake,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
+import { UiIcon3D } from '@/components/common/UiIcon3D'
+import type { UiIcon3DName } from '@/components/common/UiIcon3D'
 import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './AboutPage.css'
 
-const STANDARDS = [
+const STANDARDS: ReadonlyArray<{
+  icon: UiIcon3DName
+  title: string
+  description: string
+}> = [
   {
-    icon: ShieldCheck,
+    icon: 'escudo',
     title: 'Productos originales garantizados',
     description:
       'Trabajamos con laboratorios autorizados en Bolivia y diferenciamos con claridad productos de venta libre y sujetos a receta médica.',
   },
   {
-    icon: ThermometerSnowflake,
+    icon: 'termometro',
     title: 'Almacenamiento controlado',
     description:
       'Cuidamos la temperatura, conservación y trazabilidad de cada lote desde nuestra sucursal en Cochabamba hasta tu hogar.',
   },
   {
-    icon: HeartHandshake,
+    icon: 'corazon',
     title: 'Vocación de hogar',
     description:
       '«Wasi» significa hogar en quechua: brindamos atención farmacéutica cercana, rápida y confiable para toda la familia.',
   },
-] as const
+]
 
 export default function AboutPage() {
   useDocumentMeta({
@@ -89,11 +86,14 @@ export default function AboutPage() {
           </div>
 
           <div className="about-standards">
-            {STANDARDS.map(({ icon: Icon, title, description }) => (
+            {STANDARDS.map(({ icon, title, description }) => (
               <article key={title} className="about-standard-card">
-                <span className="about-standard-card__icon" aria-hidden="true">
-                  <Icon size={22} />
-                </span>
+                <UiIcon3D
+                  name={icon}
+                  size={60}
+                  variant="medallion"
+                  className="about-standard-card__medallion"
+                />
                 <h3 className="about-standard-card__title">{title}</h3>
                 <p className="about-standard-card__desc">{description}</p>
               </article>
@@ -120,17 +120,23 @@ export default function AboutPage() {
 
           <ul className="about-contact__grid">
             <li className="about-contact__card">
-              <MapPin size={20} aria-hidden="true" />
+              <UiIcon3D
+                name="ubicacion"
+                size={38}
+                variant="surface"
+                className="about-contact__icon-3d"
+              />
               <div>
                 <strong>Sucursal Pharma-Wasi</strong>
                 <p>{APP_CONFIG.contact.address}</p>
               </div>
             </li>
             <li className="about-contact__card">
-              <WhatsAppIcon3D
-                size={28}
+              <UiIcon3D
+                name="whatsapp"
+                size={38}
                 variant="surface"
-                className="about-contact__wa-icon"
+                className="about-contact__icon-3d"
               />
               <div>
                 <strong>WhatsApp directo</strong>
@@ -142,7 +148,12 @@ export default function AboutPage() {
               </div>
             </li>
             <li className="about-contact__card">
-              <Mail size={20} aria-hidden="true" />
+              <UiIcon3D
+                name="correo"
+                size={38}
+                variant="surface"
+                className="about-contact__icon-3d"
+              />
               <div>
                 <strong>Correo electrónico</strong>
                 <p>
@@ -153,7 +164,12 @@ export default function AboutPage() {
               </div>
             </li>
             <li className="about-contact__card">
-              <Clock size={20} aria-hidden="true" />
+              <UiIcon3D
+                name="reloj"
+                size={38}
+                variant="surface"
+                className="about-contact__icon-3d"
+              />
               <div>
                 <strong>Horario de atención</strong>
                 <p>{STORE_HOURS}</p>
