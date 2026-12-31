@@ -25,7 +25,7 @@ export function getProductStockInfo(
       count: 0,
       tracksInventory,
       isOutOfStock: true,
-      cardLabel: 'Stock: 0',
+      cardLabel: 'Agotado',
       detailLabel: 'Agotado',
     }
   }

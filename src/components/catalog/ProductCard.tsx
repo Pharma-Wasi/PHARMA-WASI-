@@ -115,12 +115,14 @@ export function ProductCard({
                   Consultar precio
                 </span>
               )}
-              <span
-                className={`product-card__stock product-card__stock--${stockInfo.status}`}
-              >
-                <span className="product-card__stock-dot" aria-hidden="true" />
-                {stockInfo.cardLabel}
-              </span>
+              {!isOutOfStock && (
+                <span
+                  className={`product-card__stock product-card__stock--${stockInfo.status}`}
+                >
+                  <span className="product-card__stock-dot" aria-hidden="true" />
+                  {stockInfo.cardLabel}
+                </span>
+              )}
             </div>
 
             <div className="product-card__action">
@@ -266,12 +268,14 @@ export function ProductCard({
               Consultar precio
             </span>
           )}
-          <span
-            className={`product-card__stock product-card__stock--${stockInfo.status}`}
-          >
-            <span className="product-card__stock-dot" aria-hidden="true" />
-            {stockInfo.cardLabel}
-          </span>
+          {!isOutOfStock && (
+            <span
+              className={`product-card__stock product-card__stock--${stockInfo.status}`}
+            >
+              <span className="product-card__stock-dot" aria-hidden="true" />
+              {stockInfo.cardLabel}
+            </span>
+          )}
         </div>
 
         <div className="product-card__action-group">

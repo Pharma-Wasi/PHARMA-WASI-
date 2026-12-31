@@ -148,8 +148,8 @@
 }
 
 .detail-price-box__stock {
-  font-size: var(--text-sm);
-  font-weight: 700;
+  font-size: 0.84rem;
+  font-weight: 600;
   color: #047857;
 }
 
