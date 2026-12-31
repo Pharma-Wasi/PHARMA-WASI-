@@ -5,14 +5,15 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '@/components/common/BrandLogo'
 import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { useCart } from '@/hooks/useCart'
-import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { formatCurrency } from '@/utils/format'
-import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
+import {
+  buildGeneralInquiryUrl,
+  buildPrescriptionWhatsAppUrl,
+} from '@/utils/whatsapp'
 import './Navbar.css'
 
 export function Navbar() {
   const { summary, openDrawer } = useCart()
-  const { openModal } = usePrescriptionModal()
   const navigate = useNavigate()
   const [searchValue, setSearchValue] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -21,6 +22,7 @@ export function Navbar() {
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   const whatsappOrderUrl = buildGeneralInquiryUrl('un pedido rápido')
+  const prescriptionWhatsAppUrl = buildPrescriptionWhatsAppUrl()
 
   useEffect(() => {
     if (!isSearchOpen) return
@@ -60,12 +62,6 @@ export function Navbar() {
     } else {
       navigate('/catalogo')
     }
-  }
-
-  function handleOpenPrescription() {
-    setIsMobileMenuOpen(false)
-    setIsSearchOpen(false)
-    openModal()
   }
 
   function handleContactClick() {
@@ -228,15 +224,18 @@ export function Navbar() {
             </span>
           </button>
 
-          <button
-            type="button"
+          <a
+            href={prescriptionWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             id="navbar-upload-rx-btn"
             className="btn btn-primary navbar__rx-btn"
-            onClick={handleOpenPrescription}
+            aria-label="Enviar receta por WhatsApp"
+            title="Enviar receta por WhatsApp"
           >
             <UiIcon3D name="receta" size={22} variant="badge" eager />
-            Subir Receta
-          </button>
+            Enviar Receta
+          </a>
 
           <button
             type="button"
@@ -368,15 +367,17 @@ export function Navbar() {
               </ul>
             </nav>
 
-            <button
-              type="button"
+            <a
+              href={prescriptionWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               id="navbar-mobile-upload-rx-btn"
               className="btn btn-primary btn-block"
-              onClick={handleOpenPrescription}
+              onClick={closeMenus}
             >
               <UiIcon3D name="receta" size={22} variant="badge" />
-              Subir Receta
-            </button>
+              Enviar receta por WhatsApp
+            </a>
           </div>
         </div>
       )}

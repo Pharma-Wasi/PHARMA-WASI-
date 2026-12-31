@@ -286,7 +286,7 @@
   }
 }
 
-@media (min-width: 1080px) {
+@media (min-width: 1200px) {
   .navbar__nav {
     display: flex;
   }
@@ -297,10 +297,14 @@
   }
 }
 
-@media (max-width: 1180px) and (min-width: 1080px) {
+@media (min-width: 1200px) and (max-width: 1280px) {
+  .navbar__inner {
+    gap: var(--space-3);
+  }
+
   .navbar__link {
-    padding: 0 0.56rem;
-    font-size: 0.83rem;
+    padding: 0 0.58rem;
+    font-size: 0.84rem;
   }
 }
 

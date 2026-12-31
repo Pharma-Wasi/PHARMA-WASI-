@@ -2,7 +2,6 @@ import { Outlet } from 'react-router-dom'
 import { CartDrawer } from '@/components/cart/CartDrawer'
 import { FloatingWhatsAppButton } from '@/components/common/FloatingWhatsAppButton'
 import { ScrollToTop } from '@/components/common/ScrollToTop'
-import { PrescriptionModal } from '@/components/prescription/PrescriptionModal'
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
 import './MainLayout.css'
@@ -21,7 +20,6 @@ export function MainLayout() {
       <Footer />
       <FloatingWhatsAppButton />
       <CartDrawer />
-      <PrescriptionModal />
     </div>
   )
 }

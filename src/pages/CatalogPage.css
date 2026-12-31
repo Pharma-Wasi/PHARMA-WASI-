@@ -50,8 +50,14 @@
   transition: color var(--transition-fast);
 }
 
+.catalog-info-strip__btn strong {
+  color: var(--color-primary-hover);
+  font-weight: 700;
+}
+
 .catalog-info-strip__btn:hover {
   color: var(--color-primary-hover);
+  text-decoration: underline;
 }
 
 .catalog-info-strip__wa strong {

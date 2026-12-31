@@ -6,14 +6,16 @@ import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
-import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import type {
   PrescriptionFilter,
   ProductCategoryId,
   ProductFilterState,
   ProductSortOption,
 } from '@/types'
-import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
+import {
+  buildGeneralInquiryUrl,
+  buildPrescriptionWhatsAppUrl,
+} from '@/utils/whatsapp'
 import './CatalogPage.css'
 
 function parseCategoryParam(raw: string | null): ProductCategoryId | 'all' {
@@ -51,10 +53,9 @@ export default function CatalogPage() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const [sort, setSort] = useState<ProductSortOption>('featured')
-  const { openModal } = usePrescriptionModal()
-
   const { products, categories, isLoading, reload } = useCatalogData()
   const whatsappUrl = buildGeneralInquiryUrl('un pedido rápido')
+  const prescriptionWhatsAppUrl = buildPrescriptionWhatsAppUrl()
 
   const filters: ProductFilterState = useMemo(
     () => ({
@@ -132,17 +133,20 @@ export default function CatalogPage() {
             className="catalog-info-strip"
             aria-label="Información útil para tu pedido"
           >
-            <button
-              type="button"
+            <a
+              href={prescriptionWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               id="catalog-info-rx-btn"
               className="catalog-info-strip__item catalog-info-strip__btn"
-              onClick={openModal}
             >
               <UiIcon3D name="receta" size={24} variant="surface" eager />
               <span>
-                ¿Tienes receta médica? Súbela aquí y preparamos tu pedido
+                ¿Tienes receta médica?{' '}
+                <strong>Enviar receta por WhatsApp</strong> y te cotizamos al
+                instante
               </span>
-            </button>
+            </a>
 
             <span className="catalog-info-strip__sep" aria-hidden="true" />
 

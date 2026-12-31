@@ -1,8 +1,10 @@
 import { UiIcon3D } from '@/components/common/UiIcon3D'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
-import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
-import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
+import {
+  buildGeneralInquiryUrl,
+  buildPrescriptionWhatsAppUrl,
+} from '@/utils/whatsapp'
 import './InstantOrderCard.css'
 
 function InstantOrderMedia() {
@@ -37,10 +39,8 @@ function InstantOrderMedia() {
 }
 
 export function InstantOrderCard() {
-  const { openModal } = usePrescriptionModal()
-  const whatsappUrl = buildGeneralInquiryUrl(
-    'un pedido o cotización de receta médica',
-  )
+  const whatsappUrl = buildGeneralInquiryUrl('un pedido rápido')
+  const prescriptionWhatsAppUrl = buildPrescriptionWhatsAppUrl()
 
   return (
     <article className="instant-card" aria-labelledby="instant-order-heading">
@@ -53,8 +53,8 @@ export function InstantOrderCard() {
           Pedidos y Recetas al Instante
         </h2>
         <p className="instant-card__subtitle">
-          Escríbenos al <strong>{APP_CONFIG.whatsappDisplay}</strong> o sube tu
-          receta. Atención farmacéutica en minutos.
+          Abre nuestro chat al <strong>{APP_CONFIG.whatsappDisplay}</strong>,
+          adjunta la foto de tu receta y te cotizamos al instante.
         </p>
 
         <div className="instant-card__actions">
@@ -68,15 +68,16 @@ export function InstantOrderCard() {
             <WhatsAppIcon3D size={22} />
             Pedir por WhatsApp
           </a>
-          <button
-            type="button"
+          <a
+            href={prescriptionWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             id="instant-upload-rx-btn"
             className="btn btn-primary instant-card__btn"
-            onClick={openModal}
           >
             <UiIcon3D name="receta" size={22} variant="badge" />
-            Subir Foto / PDF
-          </button>
+            Enviar receta por WhatsApp
+          </a>
         </div>
       </div>
     </article>

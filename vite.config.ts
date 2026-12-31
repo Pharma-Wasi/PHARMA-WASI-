@@ -17,10 +17,6 @@ export default defineConfig({
         target: 'https://pharma-wasi.vercel.app',
         changeOrigin: true,
       },
-      '/api/prescription': {
-        target: 'https://pharma-wasi.vercel.app',
-        changeOrigin: true,
-      },
     },
   },
   build: {

@@ -49,35 +49,9 @@ export function buildCartOrderMessage(
   return lines.join('\n')
 }
 
-export function buildPrescriptionMessage(payload: {
-  customerName: string
-  fileName?: string
-  fileUrl?: string
-  notes?: string
-}): string {
-  const lines: string[] = [
-    `Hola ${APP_CONFIG.name}, soy *${payload.customerName.trim()}* y deseo cotizar una receta médica.`,
-  ]
+export const PRESCRIPTION_WHATSAPP_MESSAGE =
+  'Hola Pharma-Wasi, quiero cotizar una receta médica. Enseguida les envío la foto por aquí.'
 
-  if (payload.fileUrl) {
-    lines.push('')
-    lines.push(`Ver receta adjunta (${payload.fileName ?? 'archivo'}):`)
-    lines.push(payload.fileUrl)
-  } else if (payload.fileName) {
-    lines.push(`Archivo listo para adjuntar: ${payload.fileName}`)
-  }
-
-  if (payload.notes?.trim()) {
-    lines.push('')
-    lines.push(`Detalle / medicamentos: ${payload.notes.trim()}`)
-  }
-
-  lines.push('')
-  lines.push(
-    payload.fileUrl
-      ? 'Por favor indícame disponibilidad y precio en Bs. ¡Gracias!'
-      : 'A continuación envío la foto o PDF de la receta por este medio. ¡Gracias!',
-  )
-
-  return lines.join('\n')
+export function buildPrescriptionWhatsAppUrl(): string {
+  return buildWhatsAppUrl(PRESCRIPTION_WHATSAPP_MESSAGE)
 }
