@@ -8,8 +8,7 @@ interface FeaturedCategoryCard {
   id: CategoryIllustrationId
   label: string
   to: string
-  bg: string
-  border: string
+  bannerImage: string
 }
 
 const FEATURED_CARDS: ReadonlyArray<FeaturedCategoryCard> = [
@@ -17,43 +16,37 @@ const FEATURED_CARDS: ReadonlyArray<FeaturedCategoryCard> = [
     id: 'medicamentos',
     label: 'Medicamentos',
     to: '/catalogo?categoria=medicamentos',
-    bg: '#f2f7fe',
-    border: '#dce9fa',
+    bannerImage: '/images/categories/medicamentos.webp',
   },
   {
     id: 'vitaminas',
     label: 'Vitaminas y Defensas',
     to: '/catalogo?categoria=vitaminas',
-    bg: '#fff9ec',
-    border: '#fae8be',
+    bannerImage: '/images/categories/vitaminas.webp',
   },
   {
     id: 'cuidado-personal',
     label: 'Cuidado Personal',
     to: '/catalogo?categoria=cuidado-personal',
-    bg: '#f0fbf9',
-    border: '#d1efe9',
+    bannerImage: '/images/categories/cuidado-personal.webp',
   },
   {
     id: 'mama-y-bebe',
     label: 'Mamá y Bebé',
     to: '/catalogo?categoria=mama-y-bebe',
-    bg: '#f4f7fe',
-    border: '#dfe7fa',
+    bannerImage: '/images/categories/mama-y-bebe.webp',
   },
   {
     id: 'primeros-auxilios',
     label: 'Primeros Auxilios',
     to: '/catalogo?categoria=primeros-auxilios',
-    bg: '#fff4f4',
-    border: '#f9dada',
+    bannerImage: '/images/categories/primeros-auxilios.webp',
   },
   {
     id: 'ofertas',
     label: 'Ofertas Especiales',
     to: '/catalogo?filtro=ofertas',
-    bg: '#fff6ee',
-    border: '#fadbc1',
+    bannerImage: '/images/categories/ofertas-especiales.webp',
   },
 ] as const
 
@@ -87,15 +80,25 @@ export function FeaturedCategories() {
               to={card.to}
               id={`home-featured-cat-${card.id}`}
               className="featured-cat-card"
-              style={{
-                backgroundColor: card.bg,
-                borderColor: card.border,
-              }}
             >
-              <span className="featured-cat-card__icon featured-cat-card__icon--medallion">
-                <CategoryIllustration id={card.id} size={74} eager />
-              </span>
-              <span className="featured-cat-card__label">{card.label}</span>
+              <div className="featured-cat-card__banner">
+                <img
+                  src={card.bannerImage}
+                  alt=""
+                  width={800}
+                  height={320}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                  className="featured-cat-card__banner-img"
+                />
+                <span className="featured-cat-card__icon featured-cat-card__icon--medallion">
+                  <CategoryIllustration id={card.id} size={86} eager />
+                </span>
+              </div>
+              <div className="featured-cat-card__body">
+                <span className="featured-cat-card__label">{card.label}</span>
+              </div>
             </Link>
           ))}
         </div>
