@@ -44,11 +44,11 @@ export const APP_CONFIG = {
   social: {
     facebook: {
       label: 'Pharma-Wasi',
-      url: 'https://www.facebook.com/Pharma-Wasi',
+      url: 'https://www.facebook.com/profile.php?id=61575064080831',
     },
     tiktok: {
-      label: 'Pharma-wasi',
-      url: 'https://www.tiktok.com/@Pharma-wasi',
+      label: '@pharmawasi',
+      url: 'https://www.tiktok.com/@pharmawasi',
     },
   },
 } as const

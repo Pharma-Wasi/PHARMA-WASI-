@@ -127,3 +127,110 @@
     align-items: stretch;
   }
 }
+
+.home-community {
+  padding-block: clamp(1.4rem, 2.8vw, 2.1rem);
+  background-color: #f4f8fc;
+  border-top: 1px solid #e2edf8;
+}
+
+.home-community__card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(1.15rem, 2.2vw, 1.55rem) clamp(1.2rem, 2.6vw, 1.85rem);
+  border-radius: 18px;
+  border: 1px solid #dbeafe;
+  background-color: #ffffff;
+  box-shadow: 0 4px 18px rgba(10, 37, 64, 0.045);
+}
+
+.home-community__copy {
+  min-width: 0;
+}
+
+.home-community__eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.home-community__title {
+  margin-top: 0.2rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.02rem + 0.45vw, 1.38rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.home-community__text {
+  margin-top: 0.28rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.home-community__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.home-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: 44px;
+  padding: 0 1.15rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #ffffff;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.home-social-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(10, 37, 64, 0.14);
+}
+
+.home-social-btn--facebook {
+  background-color: #1877f2;
+}
+
+.home-social-btn--facebook:hover {
+  background-color: #1466d1;
+}
+
+.home-social-btn--tiktok {
+  background-color: #0a2540;
+}
+
+.home-social-btn--tiktok:hover {
+  background-color: #12355b;
+}
+
+@media (max-width: 479px) {
+  .home-social-btn {
+    flex: 1 1 180px;
+  }
+}
+
+@media (min-width: 820px) {
+  .home-community__card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+}
