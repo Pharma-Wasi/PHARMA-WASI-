@@ -21,6 +21,10 @@
       "category": "medicamentos",
       "updatedAt": "2026-12-31T20:39:37.357Z"
     },
+    "520868": {
+      "category": "mama-y-bebe",
+      "updatedAt": "2026-12-31T20:49:08.485Z"
+    },
     "548837": {
       "hidden": true,
       "updatedAt": "2026-12-31T20:35:42.212Z"
@@ -38,6 +42,6 @@
       "updatedAt": "2026-12-31T20:45:43.437Z"
     }
   },
-  "updatedAt": "2026-12-31T20:45:43.509Z",
+  "updatedAt": "2026-12-31T20:49:17.431Z",
   "updatedBy": "admin-yry"
 }
