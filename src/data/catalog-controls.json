@@ -13,9 +13,17 @@
       "category": "medicamentos",
       "updatedAt": "2026-12-31T20:38:49.837Z"
     },
+    "299946": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:51:42.285Z"
+    },
     "344058": {
       "hidden": true,
       "updatedAt": "2026-12-31T20:36:08.708Z"
+    },
+    "359432": {
+      "category": "vitaminas",
+      "updatedAt": "2026-12-31T20:51:45.181Z"
     },
     "434309": {
       "category": "medicamentos",
@@ -42,6 +50,6 @@
       "updatedAt": "2026-12-31T20:45:43.437Z"
     }
   },
-  "updatedAt": "2026-12-31T20:49:17.431Z",
+  "updatedAt": "2026-12-31T20:51:46.201Z",
   "updatedBy": "admin-yry"
 }
