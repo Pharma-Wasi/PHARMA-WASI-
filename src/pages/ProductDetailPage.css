@@ -141,14 +141,35 @@
   text-decoration: line-through;
 }
 
+.badge-out {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
 .detail-price-box__stock {
   font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-success);
+  font-weight: 700;
+  color: #047857;
+}
+
+.detail-price-box__stock--in {
+  color: #047857;
 }
 
 .detail-price-box__stock--low {
-  color: var(--color-warning);
+  color: #b45309;
+}
+
+.detail-price-box__stock--out {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-weight: 800;
 }
 
 .detail-rx-alert {
@@ -211,6 +232,19 @@
 .detail-purchase__cta {
   flex: 1;
   min-width: 210px;
+}
+
+.detail-purchase__cta--out {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-weight: 800;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.detail-purchase__cta--out:disabled {
+  opacity: 1;
 }
 
 .detail-in-cart-hint {

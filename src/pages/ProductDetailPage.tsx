@@ -23,6 +23,7 @@ import {
 } from '@/services/product.service'
 import type { CategoryInfo, Product } from '@/types'
 import { formatCurrency, getDiscountPercentage } from '@/utils/format'
+import { getProductStockInfo } from '@/utils/stock'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './ProductDetailPage.css'
 
@@ -110,9 +111,10 @@ export default function ProductDetailPage() {
   }
 
   const quantityInCart = getItemQuantity(product.id)
-  const tracksInventory = product.trackInventory !== false
-  const remainingStock = tracksInventory
-    ? Math.max(0, product.stock - quantityInCart)
+  const stockInfo = getProductStockInfo(product)
+  const isOutOfStock = stockInfo.isOutOfStock
+  const remainingStock = stockInfo.tracksInventory
+    ? Math.max(0, stockInfo.count - quantityInCart)
     : 99
   const hasPrice = Number.isFinite(product.price) && product.price > 0
   const discountPercent = getDiscountPercentage(
@@ -127,14 +129,8 @@ export default function ProductDetailPage() {
     `precio y disponibilidad de ${inquiryLabel}`,
   )
 
-  const stockLabel = !tracksInventory
-    ? 'Disponible'
-    : product.stock > 0
-      ? `${product.stock} unidades en stock`
-      : 'Sin stock temporalmente'
-
   function handleAddToCart() {
-    if (!product || !hasPrice || remainingStock <= 0) return
+    if (!product || !hasPrice || isOutOfStock || remainingStock <= 0) return
     const qtyToAdd = Math.min(selectedQty, remainingStock)
     addItem(product, qtyToAdd)
     setSelectedQty(1)
@@ -213,6 +209,7 @@ export default function ProductDetailPage() {
               {discountPercent !== null && (
                 <span className="badge badge-discount">-{discountPercent}%</span>
               )}
+              {isOutOfStock && <span className="badge badge-out">Agotado</span>}
             </div>
 
             <h1 className="detail-info__title">{product.name}</h1>
@@ -258,13 +255,9 @@ export default function ProductDetailPage() {
                 )}
               </div>
               <span
-                className={`detail-price-box__stock ${
-                  tracksInventory && product.stock <= 10
-                    ? 'detail-price-box__stock--low'
-                    : ''
-                }`}
+                className={`detail-price-box__stock detail-price-box__stock--${stockInfo.status}`}
               >
-                {stockLabel}
+                {stockInfo.detailLabel}
               </span>
             </div>
 
@@ -280,7 +273,16 @@ export default function ProductDetailPage() {
             )}
 
             <div className="detail-purchase">
-              {hasPrice ? (
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  id="detail-add-to-cart-btn"
+                  className="btn btn-lg detail-purchase__cta detail-purchase__cta--out"
+                  disabled
+                >
+                  Agotado
+                </button>
+              ) : hasPrice ? (
                 <>
                   <div className="detail-qty">
                     <button
@@ -348,7 +350,7 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            {hasPrice && quantityInCart > 0 && (
+            {hasPrice && !isOutOfStock && quantityInCart > 0 && (
               <p className="detail-in-cart-hint">
                 Ya tienes <strong>{quantityInCart}</strong>{' '}
                 {quantityInCart === 1 ? 'unidad' : 'unidades'} en tu carrito.

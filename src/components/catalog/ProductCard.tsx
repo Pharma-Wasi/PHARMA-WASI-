@@ -6,6 +6,7 @@ import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import type { Product } from '@/types'
 import { formatCurrency, getDiscountPercentage } from '@/utils/format'
+import { getProductStockInfo } from '@/utils/stock'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
 import './ProductCard.css'
 
@@ -39,9 +40,14 @@ export function ProductCard({
     product.originalPrice,
   )
   const hasPrice = Number.isFinite(product.price) && product.price > 0
-  const isOutOfStock = product.trackInventory !== false && product.stock <= 0
-  const maxSelectable =
-    product.trackInventory === false ? 99 : Math.max(1, product.stock)
+  const stockInfo = getProductStockInfo(product)
+  const isOutOfStock = stockInfo.isOutOfStock
+  const remainingStock = stockInfo.tracksInventory
+    ? Math.max(0, stockInfo.count - quantityInCart)
+    : 99
+  const effectivePendingQty = Math.min(pendingQty, Math.max(1, remainingStock))
+  const isMaxInCart =
+    !isOutOfStock && stockInfo.tracksInventory && remainingStock <= 0
   const brandLabel =
     product.brand?.trim() ||
     (product.laboratory && product.laboratory !== 'Pharma-Wasi'
@@ -57,8 +63,8 @@ export function ProductCard({
   )
 
   function handleCatalogAdd() {
-    if (isOutOfStock || !hasPrice) return
-    addItem(product, pendingQty)
+    if (isOutOfStock || !hasPrice || isMaxInCart) return
+    addItem(product, effectivePendingQty)
     setJustAdded(true)
     setPendingQty(1)
     window.setTimeout(() => setJustAdded(false), 1200)
@@ -66,7 +72,11 @@ export function ProductCard({
 
   if (variant === 'compact') {
     return (
-      <article className="product-card product-card--compact">
+      <article
+        className={`product-card product-card--compact ${
+          isOutOfStock ? 'product-card--out-of-stock' : ''
+        }`}
+      >
         <Link
           to={`/producto/${product.slug}`}
           className="product-card__media"
@@ -105,10 +115,25 @@ export function ProductCard({
                   Consultar precio
                 </span>
               )}
+              <span
+                className={`product-card__stock product-card__stock--${stockInfo.status}`}
+              >
+                <span className="product-card__stock-dot" aria-hidden="true" />
+                {stockInfo.cardLabel}
+              </span>
             </div>
 
             <div className="product-card__action">
-              {!hasPrice ? (
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  id={`product-add-${product.id}`}
+                  className="product-card__out-btn"
+                  disabled
+                >
+                  Agotado
+                </button>
+              ) : !hasPrice ? (
                 <a
                   href={whatsappUrl}
                   target="_blank"
@@ -142,8 +167,8 @@ export function ProductCard({
                     id={`product-inc-${product.id}`}
                     className="qty-stepper__btn"
                     disabled={
-                      product.trackInventory !== false &&
-                      quantityInCart >= product.stock
+                      stockInfo.tracksInventory &&
+                      quantityInCart >= stockInfo.count
                     }
                     onClick={() => updateQuantity(product.id, quantityInCart + 1)}
                     aria-label={`Agregar otra unidad de ${product.name}`}
@@ -151,15 +176,6 @@ export function ProductCard({
                     <Plus size={12} aria-hidden="true" />
                   </button>
                 </div>
-              ) : isOutOfStock ? (
-                <button
-                  type="button"
-                  id={`product-add-${product.id}`}
-                  className="product-card__out-btn"
-                  disabled
-                >
-                  Agotado
-                </button>
               ) : (
                 <button
                   type="button"
@@ -182,7 +198,7 @@ export function ProductCard({
     <article
       className={`product-card product-card--catalog ${
         viewMode === 'list' ? 'product-card--list' : ''
-      }`}
+      } ${isOutOfStock ? 'product-card--out-of-stock' : ''}`}
     >
       <div className="product-card__content-row">
         <Link
@@ -250,10 +266,25 @@ export function ProductCard({
               Consultar precio
             </span>
           )}
+          <span
+            className={`product-card__stock product-card__stock--${stockInfo.status}`}
+          >
+            <span className="product-card__stock-dot" aria-hidden="true" />
+            {stockInfo.cardLabel}
+          </span>
         </div>
 
         <div className="product-card__action-group">
-          {!hasPrice ? (
+          {isOutOfStock ? (
+            <button
+              type="button"
+              id={`product-add-${product.id}`}
+              className="product-card__out-btn"
+              disabled
+            >
+              Agotado
+            </button>
+          ) : !hasPrice ? (
             <a
               href={whatsappUrl}
               target="_blank"
@@ -265,14 +296,14 @@ export function ProductCard({
               <WhatsAppIcon3D size={18} />
               Consultar
             </a>
-          ) : isOutOfStock ? (
+          ) : isMaxInCart ? (
             <button
               type="button"
               id={`product-add-${product.id}`}
-              className="product-card__out-btn"
+              className="product-card__max-btn"
               disabled
             >
-              Agotado
+              Máx. en carrito
             </button>
           ) : (
             <>
@@ -283,21 +314,28 @@ export function ProductCard({
                 <button
                   type="button"
                   className="qty-picker__btn"
-                  disabled={pendingQty <= 1}
-                  onClick={() => setPendingQty((q) => Math.max(1, q - 1))}
+                  disabled={effectivePendingQty <= 1}
+                  onClick={() =>
+                    setPendingQty(Math.max(1, effectivePendingQty - 1))
+                  }
                   aria-label="Restar uno"
                 >
                   <Minus size={12} aria-hidden="true" />
                 </button>
                 <span className="qty-picker__value" aria-live="polite">
-                  {pendingQty}
+                  {effectivePendingQty}
                 </span>
                 <button
                   type="button"
                   className="qty-picker__btn"
-                  disabled={pendingQty >= maxSelectable}
+                  disabled={effectivePendingQty >= Math.max(1, remainingStock)}
                   onClick={() =>
-                    setPendingQty((q) => Math.min(maxSelectable, q + 1))
+                    setPendingQty(
+                      Math.min(
+                        Math.max(1, remainingStock),
+                        effectivePendingQty + 1,
+                      ),
+                    )
                   }
                   aria-label="Sumar uno"
                 >
@@ -312,7 +350,7 @@ export function ProductCard({
                   justAdded ? 'product-card__add-btn--added' : ''
                 }`}
                 onClick={handleCatalogAdd}
-                aria-label={`Agregar ${pendingQty} de ${product.name} al carrito`}
+                aria-label={`Agregar ${effectivePendingQty} de ${product.name} al carrito`}
               >
                 {justAdded ? (
                   <>
