@@ -208,16 +208,23 @@
   background-color: #ffffff;
   box-shadow: 0 3px 14px rgba(10, 37, 64, 0.04);
   min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   transition:
     transform var(--transition-fast),
     box-shadow var(--transition-fast),
     border-color var(--transition-fast);
 }
 
-.cat-card:hover {
+.cat-card:hover,
+.cat-card:focus-visible {
   transform: translateY(-3px);
   border-color: var(--color-secondary-border);
   box-shadow: var(--shadow-md);
+}
+
+.cat-card:active {
+  transform: scale(0.99);
 }
 
 .cat-card__top {
@@ -229,10 +236,40 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  height: 68px;
-  border-radius: 999px;
-  padding: 0.35rem;
+  width: 78px;
+  height: 78px;
+  border-radius: 18px;
+  padding: 4px;
+  border: 1px solid #dbe8f4;
+  background: linear-gradient(135deg, #ffffff 0%, #e5eef6 100%);
+  box-shadow: 0 4px 14px rgba(10, 37, 64, 0.06);
+  overflow: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cat-card:hover .cat-card__oval,
+.cat-card:focus-visible .cat-card__oval {
+  transform: translateY(-2px);
+  border-color: #bae6fd;
+  box-shadow: 0 8px 20px rgba(10, 37, 64, 0.11);
+}
+
+.cat-card:hover .cat-icon-3d__img,
+.cat-card:focus-visible .cat-icon-3d__img {
+  transform: scale(1.1);
+}
+
+.cat-card:active .cat-card__oval {
+  transform: scale(0.99);
+  border-color: #7dd3fc;
+  box-shadow: 0 6px 16px rgba(10, 37, 64, 0.1);
+}
+
+.cat-card:active .cat-icon-3d__img {
+  transform: scale(1.09);
 }
 
 .cat-card__body {

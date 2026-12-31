@@ -313,11 +313,8 @@ export default function CategoriesPage() {
                   className="cat-card"
                 >
                   <div className="cat-card__top">
-                    <span
-                      className="cat-card__oval"
-                      style={{ backgroundColor: category.pastelBg }}
-                    >
-                      <CategoryIllustration id={category.id} size={58} />
+                    <span className="cat-card__oval">
+                      <CategoryIllustration id={category.id} size={76} />
                     </span>
                   </div>
 
