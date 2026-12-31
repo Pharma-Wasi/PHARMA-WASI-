@@ -5,11 +5,15 @@
     "hideZeroPrice": true
   },
   "products": {
+    "344058": {
+      "hidden": true,
+      "updatedAt": "2026-12-31T20:36:08.708Z"
+    },
     "548837": {
       "hidden": true,
       "updatedAt": "2026-12-31T20:35:42.212Z"
     }
   },
-  "updatedAt": "2026-12-31T20:35:45.406Z",
+  "updatedAt": "2026-12-31T20:36:09.592Z",
   "updatedBy": "admin-yry"
 }
