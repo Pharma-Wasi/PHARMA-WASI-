@@ -69,11 +69,6 @@
   color: var(--color-primary);
 }
 
-.catalog-info-strip__icon--green {
-  flex-shrink: 0;
-  color: var(--color-whatsapp-hover);
-}
-
 .catalog-info-strip__sep {
   display: none;
   width: 1px;

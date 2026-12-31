@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, FileText, MapPin, MessageCircle } from 'lucide-react'
+import { ChevronRight, FileText, MapPin } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProductCatalog } from '@/components/catalog/ProductCatalog'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { useCatalogData } from '@/hooks/useCatalogData'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -155,11 +156,7 @@ export default function CatalogPage() {
               rel="noopener noreferrer"
               className="catalog-info-strip__item catalog-info-strip__wa"
             >
-              <MessageCircle
-                size={16}
-                className="catalog-info-strip__icon--green"
-                aria-hidden="true"
-              />
+              <WhatsAppIcon3D size={22} variant="surface" />
               <span>
                 Pedidos rápidos por WhatsApp:{' '}
                 <strong>{APP_CONFIG.whatsappDisplay}</strong>

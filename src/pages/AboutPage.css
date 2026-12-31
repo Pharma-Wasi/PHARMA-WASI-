@@ -113,6 +113,10 @@
   color: var(--color-primary);
 }
 
+.about-contact__wa-icon {
+  margin-top: 0.05rem;
+}
+
 .about-contact__card strong {
   display: block;
   font-size: var(--text-sm);

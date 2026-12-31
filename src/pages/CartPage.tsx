@@ -4,13 +4,13 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  MessageCircle,
   ShoppingCart,
   Trash2,
   Truck,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CartItemRow } from '@/components/cart/CartItemRow'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { formatCurrency } from '@/utils/format'
@@ -217,7 +217,7 @@ export default function CartPage() {
                 className="btn btn-whatsapp btn-lg btn-block"
                 style={{ marginBottom: '1.25rem' }}
               >
-                <MessageCircle size={18} aria-hidden="true" />
+                <WhatsAppIcon3D size={24} />
                 Enviar pedido por WhatsApp
               </a>
 

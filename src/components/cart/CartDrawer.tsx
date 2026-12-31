@@ -2,12 +2,12 @@ import { useEffect } from 'react'
 import {
   AlertCircle,
   ArrowRight,
-  MessageCircle,
   ShoppingCart,
   Truck,
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { formatCurrency } from '@/utils/format'
 import { buildCartOrderMessage, buildWhatsAppUrl } from '@/utils/whatsapp'
@@ -166,7 +166,7 @@ export function CartDrawer() {
                   id="cart-drawer-whatsapp-btn"
                   className="btn btn-whatsapp btn-block"
                 >
-                  <MessageCircle size={17} aria-hidden="true" />
+                  <WhatsAppIcon3D size={22} />
                   Enviar pedido por WhatsApp
                 </a>
                 <Link

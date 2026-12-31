@@ -4,11 +4,11 @@ import {
   HeartHandshake,
   Mail,
   MapPin,
-  MessageCircle,
   ShieldCheck,
   ThermometerSnowflake,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG, STORE_HOURS } from '@/config/app.config'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
@@ -127,7 +127,11 @@ export default function AboutPage() {
               </div>
             </li>
             <li className="about-contact__card">
-              <MessageCircle size={20} aria-hidden="true" />
+              <WhatsAppIcon3D
+                size={28}
+                variant="surface"
+                className="about-contact__wa-icon"
+              />
               <div>
                 <strong>WhatsApp directo</strong>
                 <p>

@@ -1,0 +1,68 @@
+.wa-icon-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ffffff 0%, #e5eef6 100%);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wa-icon-3d--badge {
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(10, 37, 64, 0.18);
+}
+
+.wa-icon-3d--surface {
+  border: 1px solid rgba(37, 211, 102, 0.28);
+  box-shadow: 0 2px 8px rgba(10, 37, 64, 0.08);
+}
+
+.wa-icon-3d__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.28);
+  user-select: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.wa-icon-3d--surface .wa-icon-3d__img {
+  transform: scale(1.22);
+}
+
+a:hover .wa-icon-3d--badge .wa-icon-3d__img,
+a:focus-visible .wa-icon-3d--badge .wa-icon-3d__img,
+button:hover .wa-icon-3d--badge .wa-icon-3d__img,
+button:focus-visible .wa-icon-3d--badge .wa-icon-3d__img {
+  transform: scale(1.36);
+}
+
+a:active .wa-icon-3d--badge .wa-icon-3d__img,
+button:active .wa-icon-3d--badge .wa-icon-3d__img {
+  transform: scale(1.33);
+}
+
+a:hover .wa-icon-3d--surface .wa-icon-3d__img,
+a:focus-visible .wa-icon-3d--surface .wa-icon-3d__img,
+.about-contact__card:hover .wa-icon-3d--surface .wa-icon-3d__img {
+  transform: scale(1.32);
+}
+
+a:active .wa-icon-3d--surface .wa-icon-3d__img,
+.about-contact__card:active .wa-icon-3d--surface .wa-icon-3d__img {
+  transform: scale(1.29);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-icon-3d,
+  .wa-icon-3d__img {
+    transition: none;
+  }
+}

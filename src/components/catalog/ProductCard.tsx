@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { SyntheticEvent } from 'react'
-import { Check, MessageCircle, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { Check, Minus, Plus, ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import type { Product } from '@/types'
 import { formatCurrency, getDiscountPercentage } from '@/utils/format'
@@ -116,7 +117,7 @@ export function ProductCard({
                   className="product-card__consult-btn"
                   aria-label={`Consultar precio de ${product.name} por WhatsApp`}
                 >
-                  <MessageCircle size={13} aria-hidden="true" />
+                  <WhatsAppIcon3D size={18} />
                   Consultar
                 </a>
               ) : quantityInCart > 0 ? (
@@ -261,7 +262,7 @@ export function ProductCard({
               className="product-card__consult-btn"
               aria-label={`Consultar precio de ${product.name} por WhatsApp`}
             >
-              <MessageCircle size={14} aria-hidden="true" />
+              <WhatsAppIcon3D size={18} />
               Consultar
             </a>
           ) : isOutOfStock ? (

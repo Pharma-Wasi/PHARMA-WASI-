@@ -1,4 +1,5 @@
-import { MessageCircle, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { buildGeneralInquiryUrl } from '@/utils/whatsapp'
@@ -64,7 +65,7 @@ export function InstantOrderCard() {
             id="instant-wa-btn"
             className="btn btn-whatsapp instant-card__btn"
           >
-            <MessageCircle size={16} aria-hidden="true" />
+            <WhatsAppIcon3D size={22} />
             Pedir por WhatsApp
           </a>
           <button

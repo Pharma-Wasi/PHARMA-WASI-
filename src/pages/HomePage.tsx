@@ -1,6 +1,7 @@
-import { ArrowRight, MessageCircle, RefreshCw } from 'lucide-react'
+import { ArrowRight, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { HeroSection } from '@/components/hero/HeroSection'
 import { FeaturedCategories } from '@/components/home/FeaturedCategories'
 import { InstantOrderCard } from '@/components/home/InstantOrderCard'
@@ -112,7 +113,7 @@ export default function HomePage() {
                     rel="noopener noreferrer"
                     className="btn btn-whatsapp btn-sm"
                   >
-                    <MessageCircle size={14} aria-hidden="true" />
+                    <WhatsAppIcon3D size={18} />
                     WhatsApp
                   </a>
                 </div>

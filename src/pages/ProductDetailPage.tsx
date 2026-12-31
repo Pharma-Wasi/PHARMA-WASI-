@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileText,
-  MessageCircle,
   Minus,
   Plus,
   ShoppingBag,
@@ -14,6 +13,7 @@ import {
 import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { PageLoader } from '@/components/common/PageLoader'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import {
@@ -342,7 +342,7 @@ export default function ProductDetailPage() {
                   id="detail-consult-whatsapp-btn"
                   className="btn btn-whatsapp btn-lg detail-purchase__cta"
                 >
-                  <MessageCircle size={18} aria-hidden="true" />
+                  <WhatsAppIcon3D size={24} />
                   Consultar precio por WhatsApp
                 </a>
               )}

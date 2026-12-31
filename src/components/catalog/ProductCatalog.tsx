@@ -7,7 +7,6 @@ import {
   Info,
   LayoutGrid,
   List,
-  MessageCircle,
   Pill,
   RefreshCw,
   SlidersHorizontal,
@@ -18,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { UNIFIED_CATEGORIES, getUnifiedCategoryById } from '@/config/categories'
 import type { UnifiedCategoryId } from '@/config/categories'
 import { useProductCatalog } from '@/hooks/useProductCatalog'
@@ -457,7 +457,7 @@ export function ProductCatalog({
                 rel="noopener noreferrer"
                 className="btn btn-whatsapp"
               >
-                <MessageCircle size={15} aria-hidden="true" />
+                <WhatsAppIcon3D size={20} />
                 Pedir por WhatsApp
               </a>
             </div>

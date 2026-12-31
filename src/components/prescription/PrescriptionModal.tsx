@@ -4,10 +4,10 @@ import {
   CheckCircle2,
   ExternalLink,
   FileText,
-  MessageCircle,
   Trash2,
   X,
 } from 'lucide-react'
+import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { APP_CONFIG } from '@/config/app.config'
 import { usePrescriptionModal } from '@/hooks/usePrescriptionModal'
 import { buildPrescriptionMessage, buildWhatsAppUrl } from '@/utils/whatsapp'
@@ -165,7 +165,7 @@ export function PrescriptionModal() {
                 id="rx-open-whatsapp-link"
                 className="btn btn-whatsapp btn-block"
               >
-                <MessageCircle size={18} aria-hidden="true" />
+                <WhatsAppIcon3D size={22} />
                 Abrir WhatsApp nuevamente
                 <ExternalLink size={15} aria-hidden="true" />
               </a>
@@ -315,7 +315,7 @@ export function PrescriptionModal() {
                 id="rx-submit-whatsapp-btn"
                 className="btn btn-whatsapp"
               >
-                <MessageCircle size={17} aria-hidden="true" />
+                <WhatsAppIcon3D size={22} />
                 Enviar receta por WhatsApp
               </button>
             </div>
