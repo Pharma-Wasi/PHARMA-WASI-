@@ -86,7 +86,7 @@ export default function ProductDetailPage() {
       ? product.name
       : isLoading
         ? 'Cargando producto'
-        : 'Producto no encontrado',
+        : 'Producto no disponible',
     description: product?.shortDescription || product?.description,
   })
 
@@ -97,10 +97,10 @@ export default function ProductDetailPage() {
   if (!product) {
     return (
       <section className="container detail-not-found">
-        <h1 className="detail-not-found__title">Producto no encontrado</h1>
+        <h1 className="detail-not-found__title">Producto no disponible</h1>
         <p className="detail-not-found__text">
-          Es posible que el enlace haya cambiado, que el producto ya no esté
-          disponible o que el catálogo esté temporalmente inaccesible.
+          Este producto no se encuentra disponible en este momento o el enlace
+          ha cambiado. Explora otras opciones disponibles en nuestro catálogo.
         </p>
         <Link to="/catalogo" className="btn btn-primary">
           <ArrowLeft size={16} aria-hidden="true" />

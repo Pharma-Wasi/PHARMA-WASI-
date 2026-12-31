@@ -45,6 +45,7 @@ export interface Product {
   stock: number
   requiresPrescription: boolean
   featured: boolean
+  specialOffer?: boolean
   rating: number
   reviewCount: number
   shortDescription: string

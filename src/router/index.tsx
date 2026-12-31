@@ -15,6 +15,10 @@ function lazyRoute(loader: () => Promise<{ default: ComponentType }>) {
 
 export const appRouter = createBrowserRouter([
   {
+    path: '/admin',
+    element: lazyRoute(() => import('@/pages/AdminPage')),
+  },
+  {
     path: '/',
     element: <MainLayout />,
     children: [

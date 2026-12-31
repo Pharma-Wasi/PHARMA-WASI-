@@ -410,19 +410,22 @@ export function classifyByKeywords(
 export function resolveProductCategoryWithSource(
   product: ClassifiableProductInput,
   extraOverrides?: CategoryOverrides,
+  options?: { ignoreRuntimeOverrides?: boolean },
 ): CategoryResolutionResult {
   const id = (product.id ?? '').trim()
 
-  // Prioridad 1a: Override puntual (parámetro) y override en tiempo de ejecución (panel admin).
+  // Prioridad 1a: Override puntual (parámetro) y override en tiempo de ejecución (panel admin / catalog-controls.json).
   if (id) {
     const paramOverride = extraOverrides?.[id]
     if (isUnifiedCategoryId(paramOverride)) {
       return { category: paramOverride, source: 'override' }
     }
 
-    const activeOverride = runtimeOverrides[id]
-    if (isUnifiedCategoryId(activeOverride)) {
-      return { category: activeOverride, source: 'override' }
+    if (!options?.ignoreRuntimeOverrides) {
+      const activeOverride = runtimeOverrides[id]
+      if (isUnifiedCategoryId(activeOverride)) {
+        return { category: activeOverride, source: 'override' }
+      }
     }
 
     // Prioridad 1b: Mapa curado por ID exacto.
@@ -470,6 +473,8 @@ export function resolveProductCategoryWithSource(
 export function resolveProductCategory(
   product: ClassifiableProductInput,
   extraOverrides?: CategoryOverrides,
+  options?: { ignoreRuntimeOverrides?: boolean },
 ): UnifiedCategoryId {
-  return resolveProductCategoryWithSource(product, extraOverrides).category
+  return resolveProductCategoryWithSource(product, extraOverrides, options)
+    .category
 }

@@ -252,17 +252,22 @@ export function useProductCatalog(
     }
 
     if (filters.onlyFeatured) {
-      const featuredMatches = working.filter(
-        (product) => product.featured || product.price > 0,
-      )
+      const explicitFeatured = working.filter((product) => product.featured)
+      const featuredMatches =
+        explicitFeatured.length > 0
+          ? explicitFeatured
+          : working.filter((product) => product.price > 0)
       if (featuredMatches.length > 0) {
         working = featuredMatches
       }
     }
 
     if (filters.onlyOffers) {
-      const discounted = working.filter((product) =>
-        Boolean(product.originalPrice && product.originalPrice > product.price),
+      const discounted = working.filter(
+        (product) =>
+          product.specialOffer === true ||
+          (product.specialOffer !== false &&
+            Boolean(product.originalPrice && product.originalPrice > product.price)),
       )
       if (discounted.length > 0) {
         working = discounted

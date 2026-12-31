@@ -72,17 +72,22 @@ export default function CategoriesPage() {
     }
 
     if (onlyFeatured) {
-      const featuredPool = pool.filter(
-        (product) => product.featured || product.price > 0,
-      )
+      const explicitFeatured = pool.filter((product) => product.featured)
+      const featuredPool =
+        explicitFeatured.length > 0
+          ? explicitFeatured
+          : pool.filter((product) => product.price > 0)
       if (featuredPool.length > 0) {
         pool = featuredPool
       }
     }
 
     if (onlyOffers) {
-      const discountedPool = pool.filter((product) =>
-        Boolean(product.originalPrice && product.originalPrice > product.price),
+      const discountedPool = pool.filter(
+        (product) =>
+          product.specialOffer === true ||
+          (product.specialOffer !== false &&
+            Boolean(product.originalPrice && product.originalPrice > product.price)),
       )
       if (discountedPool.length > 0) {
         pool = discountedPool

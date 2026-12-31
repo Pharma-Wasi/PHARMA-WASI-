@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "globalRules": {
+    "hideZeroStock": true,
+    "hideZeroPrice": true
+  },
+  "products": {},
+  "updatedAt": null,
+  "updatedBy": null
+}

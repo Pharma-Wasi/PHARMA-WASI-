@@ -1,10 +1,17 @@
 import { APP_CONFIG } from '@/config/app.config'
 import {
+  applyStaticCategoryOverrides,
+  filterAndApplyPublicCatalogControls,
+  getStaticCatalogControls,
+} from '@/config/catalogControls'
+import {
   getCategoryFallbackImage,
   getUnifiedCategoryInfos,
-  resolveUnifiedCategoryId,
 } from '@/config/categories'
 import type { CategoryInfo, Product, ProductCategoryId } from '@/types'
+
+// Asegura prioridad 1 de categorías de src/data/catalog-controls.json sobre mapa-categorias.json.
+applyStaticCategoryOverrides()
 
 interface CatalogPayload {
   products: Product[]
@@ -20,8 +27,9 @@ const EMPTY_CATALOG: CatalogPayload = {
   categories: [],
 }
 
-let cachedCatalog: { data: CatalogPayload; expiresAt: number } | null = null
-let inFlightRequest: Promise<CatalogPayload> | null = null
+let cachedRawCatalog: { data: CatalogPayload; expiresAt: number } | null = null
+let cachedPublicCatalog: CatalogPayload | null = null
+let inFlightRawRequest: Promise<CatalogPayload> | null = null
 
 export const isRemoteApiConfigured = Boolean(APP_CONFIG.catalogEndpoint)
 
@@ -42,12 +50,16 @@ function mergeOfficialCategories(rawCategories: CategoryInfo[]): CategoryInfo[] 
   return [...official, ...extras]
 }
 
-function normalizeCatalogPayload(raw: unknown): CatalogPayload {
+function normalizeRawCatalogPayload(raw: unknown): CatalogPayload {
   if (!raw || typeof raw !== 'object') {
     return EMPTY_CATALOG
   }
 
-  const record = raw as Partial<{ products: unknown; categories: unknown; degraded: unknown }>
+  const record = raw as Partial<{
+    products: unknown
+    categories: unknown
+    degraded: unknown
+  }>
   const rawProducts = Array.isArray(record.products)
     ? (record.products as Product[])
     : []
@@ -55,48 +67,52 @@ function normalizeCatalogPayload(raw: unknown): CatalogPayload {
     ? (record.categories as CategoryInfo[])
     : []
 
-  const products = rawProducts.map((product) => {
-    const resolvedCategory = resolveUnifiedCategoryId(product)
-    const image =
-      typeof product.image === 'string' &&
-      product.image.startsWith('/images/cat-')
-        ? getCategoryFallbackImage(resolvedCategory)
-        : product.image
-    if (product.category === resolvedCategory && product.image === image) {
-      return product
-    }
-    return {
-      ...product,
-      category: resolvedCategory,
-      image,
-    }
-  })
-
   const categories =
-    products.length > 0 || rawCategories.length > 0
+    rawProducts.length > 0 || rawCategories.length > 0
       ? mergeOfficialCategories(rawCategories)
       : []
 
   return {
-    products,
+    products: rawProducts,
     categories,
     degraded: Boolean(record.degraded),
   }
 }
 
-async function fetchCatalog(): Promise<CatalogPayload> {
+function buildPublicCatalogFromRaw(raw: CatalogPayload): CatalogPayload {
+  if (raw.products.length === 0 && raw.categories.length === 0) {
+    return raw
+  }
+
+  const publicProducts = filterAndApplyPublicCatalogControls(
+    raw.products,
+    getStaticCatalogControls(),
+    getCategoryFallbackImage,
+  )
+
+  return {
+    products: publicProducts,
+    categories: raw.categories,
+    degraded: raw.degraded,
+  }
+}
+
+async function fetchRawCatalog(): Promise<CatalogPayload> {
   const now = Date.now()
-  if (cachedCatalog && cachedCatalog.expiresAt > now) {
-    return cachedCatalog.data
+  if (cachedRawCatalog && cachedRawCatalog.expiresAt > now) {
+    return cachedRawCatalog.data
   }
 
-  if (inFlightRequest) {
-    return inFlightRequest
+  if (inFlightRawRequest) {
+    return inFlightRawRequest
   }
 
-  inFlightRequest = (async () => {
+  inFlightRawRequest = (async () => {
     const controller = new AbortController()
-    const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    const timeoutId = globalThis.setTimeout(
+      () => controller.abort(),
+      REQUEST_TIMEOUT_MS,
+    )
 
     try {
       const response = await fetch(buildCatalogUrl('catalog'), {
@@ -111,13 +127,14 @@ async function fetchCatalog(): Promise<CatalogPayload> {
       }
 
       const raw: unknown = await response.json()
-      const data = normalizeCatalogPayload(raw)
+      const data = normalizeRawCatalogPayload(raw)
 
       if (!data.degraded && (data.products.length > 0 || data.categories.length > 0)) {
-        cachedCatalog = {
+        cachedRawCatalog = {
           data,
           expiresAt: Date.now() + CACHE_TTL_MS,
         }
+        cachedPublicCatalog = buildPublicCatalogFromRaw(data)
       }
 
       return data
@@ -125,16 +142,42 @@ async function fetchCatalog(): Promise<CatalogPayload> {
       return EMPTY_CATALOG
     } finally {
       globalThis.clearTimeout(timeoutId)
-      inFlightRequest = null
+      inFlightRawRequest = null
     }
   })()
 
-  return inFlightRequest
+  return inFlightRawRequest
+}
+
+async function fetchCatalog(): Promise<CatalogPayload> {
+  const now = Date.now()
+  if (
+    cachedRawCatalog &&
+    cachedRawCatalog.expiresAt > now &&
+    cachedPublicCatalog
+  ) {
+    return cachedPublicCatalog
+  }
+
+  const raw = await fetchRawCatalog()
+  return cachedPublicCatalog && cachedRawCatalog?.data === raw
+    ? cachedPublicCatalog
+    : buildPublicCatalogFromRaw(raw)
 }
 
 export function clearCatalogCache(): void {
-  cachedCatalog = null
-  inFlightRequest = null
+  cachedRawCatalog = null
+  cachedPublicCatalog = null
+  inFlightRawRequest = null
+}
+
+/**
+ * Entrega el catálogo COMPLETO sin filtros de visibilidad (uso exclusivo de /admin)
+ * para que el administrador pueda buscar productos ocultos o con stock 0 y restaurarlos.
+ */
+export async function getAdminFullCatalog(): Promise<Product[]> {
+  const { products } = await fetchRawCatalog()
+  return [...products]
 }
 
 export async function getAllProducts(): Promise<Product[]> {

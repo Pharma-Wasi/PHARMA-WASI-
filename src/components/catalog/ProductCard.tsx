@@ -225,6 +225,9 @@ export function ProductCard({
             {brandLabel && (
               <span className="product-card__brand">{brandLabel}</span>
             )}
+            {product.specialOffer === true && (
+              <span className="product-card__offer-tag">Oferta</span>
+            )}
             {product.requiresPrescription && (
               <span className="product-card__rx-tag">Con receta</span>
             )}
