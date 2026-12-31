@@ -100,37 +100,70 @@ export default function AboutPage() {
 
           <div className="about-purpose__grid">
             <article className="about-purpose-card about-purpose-card--mission">
-              <div
-                className="about-purpose-card__badge about-purpose-card__badge--mission"
+              <img
+                src="/images/about-mision.webp"
+                alt=""
                 aria-hidden="true"
-              >
-                <Target size={24} />
+                loading="lazy"
+                decoding="async"
+                className="about-purpose-card__bg"
+                width={960}
+                height={640}
+              />
+              <div
+                className="about-purpose-card__overlay"
+                aria-hidden="true"
+              />
+              <div className="about-purpose-card__content">
+                <div
+                  className="about-purpose-card__badge about-purpose-card__badge--mission"
+                  aria-hidden="true"
+                >
+                  <Target size={24} />
+                </div>
+                <h3 className="about-purpose-card__title">Nuestra Misión</h3>
+                <p className="about-purpose-card__text">
+                  Brindar a las familias de Sacaba y Cochabamba acceso oportuno
+                  a medicamentos originales, productos de cuidado personal y
+                  orientación farmacéutica cálida y ética. Acompañamos el
+                  bienestar de cada hogar desde nuestra sucursal y a través de
+                  una atención ágil por WhatsApp, con entregas seguras a
+                  domicilio.
+                </p>
               </div>
-              <h3 className="about-purpose-card__title">Nuestra Misión</h3>
-              <p className="about-purpose-card__text">
-                Brindar a las familias de Sacaba y Cochabamba acceso oportuno a
-                medicamentos originales, productos de cuidado personal y
-                orientación farmacéutica cálida y ética. Acompañamos el
-                bienestar de cada hogar desde nuestra sucursal y a través de una
-                atención ágil por WhatsApp, con entregas seguras a domicilio.
-              </p>
             </article>
 
             <article className="about-purpose-card about-purpose-card--vision">
-              <div
-                className="about-purpose-card__badge about-purpose-card__badge--vision"
+              <img
+                src="/images/about-vision.webp"
+                alt=""
                 aria-hidden="true"
-              >
-                <Compass size={24} />
+                loading="lazy"
+                decoding="async"
+                className="about-purpose-card__bg"
+                width={960}
+                height={640}
+              />
+              <div
+                className="about-purpose-card__overlay"
+                aria-hidden="true"
+              />
+              <div className="about-purpose-card__content">
+                <div
+                  className="about-purpose-card__badge about-purpose-card__badge--vision"
+                  aria-hidden="true"
+                >
+                  <Compass size={24} />
+                </div>
+                <h3 className="about-purpose-card__title">Nuestra Visión</h3>
+                <p className="about-purpose-card__text">
+                  Consolidarnos como la farmacia familiar referente en Sacaba y
+                  Cochabamba por nuestra calidez humana, confianza profesional y
+                  modernidad digital, integrando el trato cercano de siempre con
+                  herramientas simples que acerquen la salud a cada hogar
+                  boliviano sin esperas ni barreras.
+                </p>
               </div>
-              <h3 className="about-purpose-card__title">Nuestra Visión</h3>
-              <p className="about-purpose-card__text">
-                Consolidarnos como la farmacia familiar referente en Sacaba y
-                Cochabamba por nuestra calidez humana, confianza profesional y
-                modernidad digital, integrando el trato cercano de siempre con
-                herramientas simples que acerquen la salud a cada hogar
-                boliviano sin esperas ni barreras.
-              </p>
             </article>
           </div>
         </div>
