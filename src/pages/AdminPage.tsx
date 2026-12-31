@@ -4,10 +4,12 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Info,
   Lock,
   LogOut,
   PackageCheck,
   Sparkles,
+  X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AdminCatalogTab } from '@/components/admin/AdminCatalogTab'
@@ -38,6 +40,16 @@ const ADMIN_TABS: ReadonlyArray<{
   icon: 'catalog'
 }> = [{ id: 'catalog', label: 'Control de Catálogo', icon: 'catalog' }]
 
+const NOTICE_STORAGE_KEY = 'pharma_wasi_admin_notice_dismissed'
+
+function readInitialNoticeDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(NOTICE_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function AdminPage() {
   useDocumentMeta({
     title: 'Panel Administrador',
@@ -47,6 +59,9 @@ export default function AdminPage() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [authenticated, setAuthenticated] = useState(false)
   const [adminUsername, setAdminUsername] = useState<string>('')
+  const [noticeDismissed, setNoticeDismissed] = useState<boolean>(
+    readInitialNoticeDismissed,
+  )
 
   const [usernameInput, setUsernameInput] = useState('')
   const [passwordInput, setPasswordInput] = useState('')
@@ -348,68 +363,102 @@ export default function AdminPage() {
     )
   }
 
+  function handleDismissNotice() {
+    setNoticeDismissed(true)
+    try {
+      window.localStorage.setItem(NOTICE_STORAGE_KEY, '1')
+    } catch {
+      // Ignorar si localStorage no está disponible.
+    }
+  }
+
   return (
     <div className="admin-shell">
       <header className="admin-header">
-        <div className="container admin-header__inner">
+        <div className="admin-container admin-header__inner">
           <div className="admin-header__left">
-            <BrandLogo size="sm" />
-            <span className="admin-role-badge">
-              <Lock size={12} aria-hidden="true" />
-              Panel Administrador
-            </span>
+            <div className="admin-header__brand">
+              <BrandLogo size="sm" />
+              <span className="admin-role-badge">
+                <Lock size={11} aria-hidden="true" />
+                Admin
+              </span>
+            </div>
+
+            <nav
+              className="admin-header__tabs"
+              role="tablist"
+              aria-label="Secciones del panel administrador"
+            >
+              {ADMIN_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  className={`admin-tab ${
+                    activeTab === tab.id ? 'admin-tab--active' : ''
+                  }`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  <PackageCheck size={14} aria-hidden="true" />
+                  {tab.label}
+                </button>
+              ))}
+
+              <span className="admin-tab admin-tab--future" aria-disabled="true">
+                <Sparkles size={13} aria-hidden="true" />
+                Salud en Casa · Próximamente
+              </span>
+            </nav>
           </div>
 
           <div className="admin-header__right">
+            {!noticeDismissed && (
+              <div
+                className="admin-notice-chip"
+                role="note"
+                title="Los cambios se guardan únicamente en src/data/catalog-controls.json y nunca modifican ni envían datos a Control Facilito."
+              >
+                <Info size={13} aria-hidden="true" />
+                <span className="admin-notice-chip__text">
+                  Solo web · No modifica Control Facilito
+                </span>
+                <button
+                  type="button"
+                  className="admin-notice-chip__close"
+                  onClick={handleDismissNotice}
+                  aria-label="Cerrar aviso de independencia"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
             <Link
               to="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary btn-sm admin-header-btn"
             >
-              <ExternalLink size={14} aria-hidden="true" />
+              <ExternalLink size={13} aria-hidden="true" />
               Ver tienda
             </Link>
             <span className="admin-user-pill">{adminUsername}</span>
             <button
               type="button"
               id="admin-logout-btn"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary btn-sm admin-header-btn"
               onClick={() => void handleLogout()}
             >
-              <LogOut size={14} aria-hidden="true" />
+              <LogOut size={13} aria-hidden="true" />
               Cerrar sesión
             </button>
           </div>
         </div>
       </header>
 
-      <div className="admin-tabs-bar">
-        <div className="container admin-tabs-bar__inner" role="tablist">
-          {ADMIN_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`admin-tab ${
-                activeTab === tab.id ? 'admin-tab--active' : ''
-              }`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <PackageCheck size={16} aria-hidden="true" />
-              {tab.label}
-            </button>
-          ))}
-
-          <span className="admin-tab admin-tab--future" aria-disabled="true">
-            <Sparkles size={15} aria-hidden="true" />
-            Salud en Casa · Próximamente
-          </span>
-        </div>
-      </div>
-
-      <main className="container admin-main">
+      <main className="admin-container admin-main">
         {activeTab === 'catalog' && (
           <AdminCatalogTab
             products={products}

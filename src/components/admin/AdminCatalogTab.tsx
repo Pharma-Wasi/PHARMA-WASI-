@@ -1,18 +1,25 @@
-import { useMemo, useState } from 'react'
-import type { SyntheticEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { MouseEvent as ReactMouseEvent, SyntheticEvent } from 'react'
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Info,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  LayoutGrid,
+  List,
   RefreshCw,
   RotateCcw,
   Save,
   Search,
   SlidersHorizontal,
+  Star,
+  Tag,
   X,
 } from 'lucide-react'
+import { AdminProductDrawer } from '@/components/admin/AdminProductDrawer'
 import {
   UNIFIED_CATEGORIES,
   getUnifiedCategoryById,
@@ -27,31 +34,37 @@ import {
 import type {
   CatalogControlsFile,
   EvaluatedProductControl,
+  ProductControlEntry,
   ProductVisibilityReason,
 } from '@/config/catalogControls'
 import type { Product } from '@/types'
+import {
+  bulkResetProductRules,
+  bulkSetCategory,
+  bulkSetFeatured,
+  bulkSetSpecialOffer,
+  bulkSetVisibility,
+  computeRangeSelection,
+  isEffectiveSpecialOffer,
+  isProductBaseSpecialOffer,
+} from '@/utils/adminBulkActions'
 import { formatCurrency, normalizeSearchText } from '@/utils/format'
 import './AdminCatalogTab.css'
 
-const PAGE_SIZE = 30
 const FALLBACK_IMAGE = '/images/cat-medicamentos.jpg'
+const VIEW_MODE_STORAGE_KEY = 'pharma_wasi_admin_view_mode'
+const PAGE_SIZE_STORAGE_KEY = 'pharma_wasi_admin_page_size'
+const PAGE_SIZE_OPTIONS = [24, 48, 96] as const
+const BULK_RESET_CONFIRM_THRESHOLD = 5
 
+type AdminViewMode = 'grid' | 'table'
+type AdminPageSize = (typeof PAGE_SIZE_OPTIONS)[number]
 type AdminStatusFilter =
   | 'all'
-  | 'hidden-manual'
+  | 'visible'
+  | 'hidden'
   | 'zero-stock'
-  | 'category-edited'
-  | 'stock-override'
-  | 'unsaved'
-
-const STATUS_FILTERS: ReadonlyArray<{ id: AdminStatusFilter; label: string }> = [
-  { id: 'all', label: 'Todos' },
-  { id: 'hidden-manual', label: 'Ocultos manualmente' },
-  { id: 'zero-stock', label: 'Stock 0' },
-  { id: 'category-edited', label: 'Categoría editada' },
-  { id: 'stock-override', label: 'Con stock forzado' },
-  { id: 'unsaved', label: 'Cambios sin guardar' },
-]
+  | 'modified'
 
 export interface AdminSaveStatus {
   kind: 'idle' | 'success' | 'error' | 'conflict'
@@ -72,6 +85,27 @@ interface AdminCatalogTabProps {
   onReload: () => void
 }
 
+function readInitialViewMode(): AdminViewMode {
+  try {
+    const raw = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY)
+    return raw === 'table' ? 'table' : 'grid'
+  } catch {
+    return 'grid'
+  }
+}
+
+function readInitialPageSize(): AdminPageSize {
+  try {
+    const raw = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY))
+    if (PAGE_SIZE_OPTIONS.includes(raw as AdminPageSize)) {
+      return raw as AdminPageSize
+    }
+  } catch {
+    // Ignorar si localStorage no está disponible.
+  }
+  return 24
+}
+
 function handleImgError(event: SyntheticEvent<HTMLImageElement>): void {
   const img = event.currentTarget
   if (img.dataset.fallbackApplied === 'true') return
@@ -79,45 +113,60 @@ function handleImgError(event: SyntheticEvent<HTMLImageElement>): void {
   img.src = FALLBACK_IMAGE
 }
 
-function getVisibilityBadge(visibility: ProductVisibilityReason): {
+function getCompactBadge(visibility: ProductVisibilityReason): {
   label: string
   className: string
+  title: string
 } {
   switch (visibility) {
     case 'hidden-manual':
       return {
-        label: 'Oculto manualmente',
+        label: 'Oculto',
         className: 'admin-badge--manual',
+        title: 'Oculto manualmente en la tienda pública',
       }
     case 'hidden-zero-stock':
       return {
-        label: 'Oculto por stock 0',
+        label: 'Stock 0',
         className: 'admin-badge--auto',
+        title: 'Oculto automáticamente por la regla de stock 0',
       }
     case 'hidden-zero-price':
       return {
-        label: 'Oculto por precio 0',
+        label: 'Precio 0',
         className: 'admin-badge--price',
+        title: 'Oculto automáticamente por la regla de precio 0',
       }
     case 'visible':
     default:
       return {
-        label: 'Visible en web',
+        label: 'Visible',
         className: 'admin-badge--visible',
+        title: 'Visible en la tienda pública',
       }
   }
 }
 
-function parseTriStateBoolean(value: string): boolean | null {
-  if (value === 'yes') return true
-  if (value === 'no') return false
-  return null
-}
+function getPageNumbers(
+  currentPage: number,
+  totalPages: number,
+): Array<number | 'ellipsis'> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1)
+  }
 
-function toTriStateValue(value: boolean | null | undefined): string {
-  if (value === true) return 'yes'
-  if (value === false) return 'no'
-  return 'auto'
+  const pages: Array<number | 'ellipsis'> = [1]
+  const start = Math.max(2, currentPage - 1)
+  const end = Math.min(totalPages - 1, currentPage + 1)
+
+  if (start > 2) pages.push('ellipsis')
+  for (let page = start; page <= end; page += 1) {
+    pages.push(page)
+  }
+  if (end < totalPages - 1) pages.push('ellipsis')
+  pages.push(totalPages)
+
+  return pages
 }
 
 export function AdminCatalogTab({
@@ -135,8 +184,20 @@ export function AdminCatalogTab({
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<UnifiedCategoryId | 'all'>('all')
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
-  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())
+  const [viewMode, setViewMode] = useState<AdminViewMode>(readInitialViewMode)
+  const [pageSize, setPageSize] = useState<AdminPageSize>(readInitialPageSize)
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const [lastSelectedId, setLastSelectedId] = useState<string | null>(null)
+  const [bulkCategory, setBulkCategory] = useState<UnifiedCategoryId>('medicamentos')
+  const [confirmBulkReset, setConfirmBulkReset] = useState(false)
+  const [bulkToast, setBulkToast] = useState<string | null>(null)
+
+  const [drawerProductId, setDrawerProductId] = useState<string | null>(null)
+
+  const shiftPressedRef = useRef(false)
+  const selectPageCheckboxRef = useRef<HTMLInputElement | null>(null)
 
   const pendingChanges = useMemo(
     () => countPendingControlChanges(savedControls, draftControls),
@@ -151,32 +212,65 @@ export function AdminCatalogTab({
     [products, draftControls],
   )
 
-  const stats = useMemo(() => {
-    let visible = 0
-    let hiddenManual = 0
-    let hiddenAuto = 0
-    let categoryEdited = 0
+  const baseMaps = useMemo(() => {
+    const categories = new Map<string, UnifiedCategoryId>()
+    const featured = new Map<string, boolean>()
+    const specialOffers = new Map<string, boolean>()
 
     for (const item of evaluatedItems) {
-      if (item.isVisible) visible += 1
-      if (item.visibility === 'hidden-manual') hiddenManual += 1
-      if (
-        item.visibility === 'hidden-zero-stock' ||
-        item.visibility === 'hidden-zero-price'
-      ) {
-        hiddenAuto += 1
+      categories.set(item.product.id, item.baseCategory)
+      featured.set(item.product.id, item.product.featured)
+      specialOffers.set(
+        item.product.id,
+        isProductBaseSpecialOffer(item.product),
+      )
+    }
+
+    return { categories, featured, specialOffers }
+  }, [evaluatedItems])
+
+  const stats = useMemo(() => {
+    let visible = 0
+    let hidden = 0
+    let hiddenManual = 0
+    let hiddenAuto = 0
+    let zeroStock = 0
+    let modified = 0
+
+    for (const item of evaluatedItems) {
+      if (item.isVisible) {
+        visible += 1
+      } else {
+        hidden += 1
+        if (item.visibility === 'hidden-manual') {
+          hiddenManual += 1
+        } else {
+          hiddenAuto += 1
+        }
       }
-      if (item.categoryModified) categoryEdited += 1
+
+      if (item.product.stock <= 0) {
+        zeroStock += 1
+      }
+
+      if (
+        Boolean(item.rule) ||
+        pendingChanges.changedProductIds.has(item.product.id)
+      ) {
+        modified += 1
+      }
     }
 
     return {
       total: evaluatedItems.length,
       visible,
+      hidden,
       hiddenManual,
       hiddenAuto,
-      categoryEdited,
+      zeroStock,
+      modified,
     }
-  }, [evaluatedItems])
+  }, [evaluatedItems, pendingChanges.changedProductIds])
 
   const filteredItems = useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery)
@@ -186,20 +280,18 @@ export function AdminCatalogTab({
         return false
       }
 
-      if (statusFilter === 'hidden-manual' && item.rule?.hidden !== true) {
+      if (statusFilter === 'visible' && !item.isVisible) {
+        return false
+      }
+      if (statusFilter === 'hidden' && item.isVisible) {
         return false
       }
       if (statusFilter === 'zero-stock' && item.product.stock > 0) {
         return false
       }
-      if (statusFilter === 'category-edited' && !item.categoryModified) {
-        return false
-      }
-      if (statusFilter === 'stock-override' && item.stockOverride === null) {
-        return false
-      }
       if (
-        statusFilter === 'unsaved' &&
+        statusFilter === 'modified' &&
+        !item.rule &&
         !pendingChanges.changedProductIds.has(item.product.id)
       ) {
         return false
@@ -230,19 +322,235 @@ export function AdminCatalogTab({
     pendingChanges.changedProductIds,
   ])
 
-  const visibleItems = filteredItems.slice(0, visibleLimit)
-  const remainingCount = Math.max(0, filteredItems.length - visibleItems.length)
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize))
+  const safePage = Math.min(currentPage, totalPages)
+  const pageStartIndex = (safePage - 1) * pageSize
+  const pageItems = filteredItems.slice(pageStartIndex, pageStartIndex + pageSize)
+  const pageItemIds = pageItems.map((item) => item.product.id)
 
-  function toggleExpanded(productId: string) {
-    setExpandedIds((prev) => {
+  const selectedOnPageCount = pageItemIds.reduce(
+    (count, id) => (selectedIds.has(id) ? count + 1 : count),
+    0,
+  )
+  const allPageSelected =
+    pageItemIds.length > 0 && selectedOnPageCount === pageItemIds.length
+  const somePageSelected =
+    selectedOnPageCount > 0 && selectedOnPageCount < pageItemIds.length
+
+  const allFilteredSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => selectedIds.has(item.product.id))
+
+  const drawerItem = useMemo(
+    () =>
+      drawerProductId
+        ? (evaluatedItems.find((item) => item.product.id === drawerProductId) ??
+          null)
+        : null,
+    [drawerProductId, evaluatedItems],
+  )
+
+  useEffect(() => {
+    const checkbox = selectPageCheckboxRef.current
+    if (!checkbox) return
+    checkbox.indeterminate = somePageSelected
+  }, [somePageSelected])
+
+  useEffect(() => {
+    if (!bulkToast) return
+    const timer = window.setTimeout(() => {
+      setBulkToast(null)
+    }, 4500)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [bulkToast])
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+
+      if (drawerProductId !== null) {
+        setDrawerProductId(null)
+        return
+      }
+
+      if (confirmBulkReset) {
+        setConfirmBulkReset(false)
+        return
+      }
+
+      if (selectedIds.size > 0) {
+        setSelectedIds(new Set())
+        setLastSelectedId(null)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [drawerProductId, confirmBulkReset, selectedIds.size])
+
+  function handleViewModeChange(nextMode: AdminViewMode) {
+    setViewMode(nextMode)
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextMode)
+    } catch {
+      // Ignorar si localStorage no está disponible.
+    }
+  }
+
+  function handlePageSizeChange(nextSize: AdminPageSize) {
+    setPageSize(nextSize)
+    setCurrentPage(1)
+    try {
+      window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(nextSize))
+    } catch {
+      // Ignorar si localStorage no está disponible.
+    }
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set())
+    setLastSelectedId(null)
+    setConfirmBulkReset(false)
+  }
+
+  function captureShiftKey(event: ReactMouseEvent<HTMLInputElement>) {
+    shiftPressedRef.current = event.shiftKey
+  }
+
+  function handleToggleProductSelection(productId: string, checked: boolean) {
+    const isShift = shiftPressedRef.current
+    shiftPressedRef.current = false
+
+    setSelectedIds((prev) => {
       const next = new Set(prev)
-      if (next.has(productId)) {
-        next.delete(productId)
-      } else {
+      if (isShift && lastSelectedId) {
+        const rangeIds = computeRangeSelection(
+          pageItemIds,
+          lastSelectedId,
+          productId,
+        )
+        for (const id of rangeIds) {
+          if (checked) {
+            next.add(id)
+          } else {
+            next.delete(id)
+          }
+        }
+      } else if (checked) {
         next.add(productId)
+      } else {
+        next.delete(productId)
+      }
+
+      if (next.size <= BULK_RESET_CONFIRM_THRESHOLD) {
+        setConfirmBulkReset(false)
       }
       return next
     })
+    setLastSelectedId(productId)
+  }
+
+  function handleToggleSelectPage(checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      for (const id of pageItemIds) {
+        if (checked) {
+          next.add(id)
+        } else {
+          next.delete(id)
+        }
+      }
+      if (next.size <= BULK_RESET_CONFIRM_THRESHOLD) {
+        setConfirmBulkReset(false)
+      }
+      return next
+    })
+  }
+
+  function handleSelectAllFiltered() {
+    const next = new Set<string>()
+    for (const item of filteredItems) {
+      next.add(item.product.id)
+    }
+    setSelectedIds(next)
+  }
+
+  function showBulkFeedback(count: number, suffix?: string) {
+    const noun = count === 1 ? 'producto actualizado' : 'productos actualizados'
+    setBulkToast(
+      `${count} ${noun}${suffix ? ` (${suffix})` : ''}. Recuerda presionar Guardar y publicar.`,
+    )
+  }
+
+  function finishBulkAction(count: number, suffix?: string) {
+    clearSelection()
+    showBulkFeedback(count, suffix)
+  }
+
+  function handleBulkVisibility(hidden: boolean) {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    onDraftChange(bulkSetVisibility(draftControls, ids, hidden))
+    finishBulkAction(ids.length, hidden ? 'ocultos' : 'visibles')
+  }
+
+  function handleBulkCategoryApply() {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    onDraftChange(
+      bulkSetCategory(draftControls, ids, bulkCategory, baseMaps.categories),
+    )
+    const label =
+      getUnifiedCategoryById(bulkCategory)?.shortName ?? bulkCategory
+    finishBulkAction(ids.length, label)
+  }
+
+  function handleBulkFeatured(featured: boolean) {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    onDraftChange(
+      bulkSetFeatured(draftControls, ids, featured, baseMaps.featured),
+    )
+    finishBulkAction(
+      ids.length,
+      featured ? 'destacados' : 'sin destacar',
+    )
+  }
+
+  function handleBulkOffer(specialOffer: boolean) {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    onDraftChange(
+      bulkSetSpecialOffer(
+        draftControls,
+        ids,
+        specialOffer,
+        baseMaps.specialOffers,
+      ),
+    )
+    finishBulkAction(
+      ids.length,
+      specialOffer ? 'en oferta' : 'sin oferta',
+    )
+  }
+
+  function executeBulkReset() {
+    const ids = Array.from(selectedIds)
+    if (ids.length === 0) return
+    onDraftChange(bulkResetProductRules(draftControls, ids))
+    finishBulkAction(ids.length, 'restablecidos a Control Facilito')
+  }
+
+  function handleBulkResetClick() {
+    if (selectedIds.size > BULK_RESET_CONFIRM_THRESHOLD && !confirmBulkReset) {
+      setConfirmBulkReset(true)
+      return
+    }
+    executeBulkReset()
   }
 
   function handleGlobalRuleToggle(
@@ -271,13 +579,32 @@ export function AdminCatalogTab({
     )
   }
 
-  function handleVisibilityToggle(
-    productId: string,
-    makeVisible: boolean,
-  ) {
+  function handleVisibilityToggle(productId: string, makeVisible: boolean) {
     onDraftChange(
       updateProductRuleInControls(draftControls, productId, {
         hidden: !makeVisible,
+      }),
+    )
+  }
+
+  function handleQuickFeaturedToggle(item: EvaluatedProductControl<Product>) {
+    const nextValue = !item.effectiveFeatured
+    const patchValue = nextValue === item.product.featured ? null : nextValue
+    onDraftChange(
+      updateProductRuleInControls(draftControls, item.product.id, {
+        featured: patchValue,
+      }),
+    )
+  }
+
+  function handleQuickOfferToggle(item: EvaluatedProductControl<Product>) {
+    const currentlyOffer = isEffectiveSpecialOffer(item)
+    const nextValue = !currentlyOffer
+    const baseOffer = isProductBaseSpecialOffer(item.product)
+    const patchValue = nextValue === baseOffer ? null : nextValue
+    onDraftChange(
+      updateProductRuleInControls(draftControls, item.product.id, {
+        specialOffer: patchValue,
       }),
     )
   }
@@ -301,28 +628,84 @@ export function AdminCatalogTab({
     )
   }
 
+  function handleRulePatch(
+    productId: string,
+    patch: Partial<ProductControlEntry>,
+  ) {
+    onDraftChange(updateProductRuleInControls(draftControls, productId, patch))
+  }
+
+  function handleResetProduct(productId: string) {
+    onDraftChange(resetProductRuleInControls(draftControls, productId))
+  }
+
+  function handleResetFilters() {
+    setSearchQuery('')
+    setStatusFilter('all')
+    setCategoryFilter('all')
+    setCurrentPage(1)
+  }
+
   const lastSavedText = savedControls.updatedAt
-    ? `Último guardado: ${new Date(savedControls.updatedAt).toLocaleString(
-        'es-BO',
-        { dateStyle: 'short', timeStyle: 'short' },
-      )}${savedControls.updatedBy ? ` por ${savedControls.updatedBy}` : ''}`
-    : 'Aún sin cambios publicados desde el panel.'
+    ? `Guardado: ${new Date(savedControls.updatedAt).toLocaleString('es-BO', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      })}`
+    : 'Sin cambios publicados aún'
+
+  const statChips: ReadonlyArray<{
+    id: AdminStatusFilter
+    label: string
+    value: number
+    tone: string
+    title?: string
+  }> = [
+    {
+      id: 'all',
+      label: 'Todos',
+      value: stats.total,
+      tone: 'total',
+      title: 'Mostrar todo el catálogo de Control Facilito',
+    },
+    {
+      id: 'visible',
+      label: 'Visibles',
+      value: stats.visible,
+      tone: 'visible',
+      title: 'Filtrar productos visibles actualmente en la web',
+    },
+    {
+      id: 'hidden',
+      label: 'Ocultos',
+      value: stats.hidden,
+      tone: 'hidden',
+      title: `${stats.hiddenManual} ocultos manualmente · ${stats.hiddenAuto} por reglas automáticas`,
+    },
+    {
+      id: 'zero-stock',
+      label: 'Stock 0',
+      value: stats.zeroStock,
+      tone: 'stock',
+      title: 'Filtrar productos con stock 0 en Control Facilito',
+    },
+    {
+      id: 'modified',
+      label: 'Solo modificados',
+      value: stats.modified,
+      tone: 'modified',
+      title: 'Productos con reglas guardadas o cambios sin publicar',
+    },
+  ]
+
+  const rangeStart = filteredItems.length === 0 ? 0 : pageStartIndex + 1
+  const rangeEnd = Math.min(pageStartIndex + pageItems.length, filteredItems.length)
+  const pageNumbers = getPageNumbers(safePage, totalPages)
 
   return (
     <div className="admin-catalog">
-      <div className="admin-info-banner" role="note">
-        <Info size={18} aria-hidden="true" />
-        <div>
-          <strong>Independencia total de Control Facilito:</strong> Los cambios
-          que realices aquí se guardan únicamente en la web de Pharma-Wasi
-          (archivo <code>src/data/catalog-controls.json</code>) y nunca
-          modifican ni envían información a tu punto de venta.
-        </div>
-      </div>
-
       {saveStatus.kind === 'success' && (
         <div className="admin-alert admin-alert--success" role="status">
-          <CheckCircle2 size={18} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <div className="admin-alert__body">
             <strong>
               {saveStatus.message ??
@@ -346,7 +729,7 @@ export function AdminCatalogTab({
           }`}
           role="alert"
         >
-          <AlertTriangle size={18} aria-hidden="true" />
+          <AlertTriangle size={16} aria-hidden="true" />
           <div className="admin-alert__body">
             <strong>{saveStatus.message}</strong>
           </div>
@@ -358,182 +741,416 @@ export function AdminCatalogTab({
               onClick={onReload}
               disabled={isSaving}
             >
-              <RefreshCw size={14} aria-hidden="true" />
+              <RefreshCw size={13} aria-hidden="true" />
               Recargar desde GitHub
             </button>
           )}
         </div>
       )}
 
-      <section
-        className="admin-card admin-rules-card"
-        aria-labelledby="admin-global-rules-heading"
-      >
-        <div className="admin-rules-card__header">
-          <div>
-            <h2 id="admin-global-rules-heading" className="admin-card__title">
-              Reglas Globales Automáticas
-            </h2>
-            <p className="admin-card__subtitle">{lastSavedText}</p>
-          </div>
+      {bulkToast && (
+        <div className="admin-bulk-toast" role="status" aria-live="polite">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{bulkToast}</span>
+          <button
+            type="button"
+            className="admin-bulk-toast__close"
+            onClick={() => setBulkToast(null)}
+            aria-label="Cerrar notificación"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      <section className="admin-stats-strip" aria-label="Resumen rápido y filtros de estado">
+        <div className="admin-stats-chips" role="group" aria-label="Filtros rápidos">
+          {statChips.map((chip) => {
+            const isActive = statusFilter === chip.id
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                title={chip.title}
+                aria-pressed={isActive}
+                className={`admin-stat-chip admin-stat-chip--${chip.tone} ${
+                  isActive ? 'admin-stat-chip--active' : ''
+                }`}
+                onClick={() => {
+                  setStatusFilter(chip.id)
+                  setCurrentPage(1)
+                }}
+              >
+                <span className="admin-stat-chip__label">{chip.label}</span>
+                <strong className="admin-stat-chip__value">{chip.value}</strong>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="admin-stats-meta">
+          <span className="admin-last-saved" title={savedControls.updatedBy ?? undefined}>
+            {lastSavedText}
+          </span>
           <button
             type="button"
             id="admin-refresh-data-btn"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-sm admin-reload-btn"
             onClick={onReload}
             disabled={isLoading || isSaving}
           >
-            <RefreshCw size={14} aria-hidden="true" />
+            <RefreshCw size={13} aria-hidden="true" />
             Recargar
           </button>
         </div>
-
-        <div className="admin-rules-grid">
-          <label
-            htmlFor="admin-rule-hide-zero-stock"
-            className="admin-rule-toggle"
-          >
-            <span className="admin-rule-toggle__copy">
-              <strong>Ocultar automáticamente productos con stock 0</strong>
-              <span>
-                Los productos con stock efectivo 0 desaparecen de la tienda
-                pública (puedes forzar stock manual en cada producto).
-              </span>
-            </span>
-            <input
-              id="admin-rule-hide-zero-stock"
-              type="checkbox"
-              className="admin-switch"
-              checked={draftControls.globalRules.hideZeroStock}
-              onChange={(event) =>
-                handleGlobalRuleToggle('hideZeroStock', event.target.checked)
-              }
-            />
-          </label>
-
-          <label
-            htmlFor="admin-rule-hide-zero-price"
-            className="admin-rule-toggle"
-          >
-            <span className="admin-rule-toggle__copy">
-              <strong>Ocultar automáticamente productos con precio 0</strong>
-              <span>
-                Evita mostrar productos sin precio de venta cargado en Control
-                Facilito.
-              </span>
-            </span>
-            <input
-              id="admin-rule-hide-zero-price"
-              type="checkbox"
-              className="admin-switch"
-              checked={draftControls.globalRules.hideZeroPrice}
-              onChange={(event) =>
-                handleGlobalRuleToggle('hideZeroPrice', event.target.checked)
-              }
-            />
-          </label>
-        </div>
       </section>
 
-      <section className="admin-stats" aria-label="Resumen de catálogo">
-        <div className="admin-stat-card">
-          <span className="admin-stat-card__label">Total en Control Facilito</span>
-          <strong className="admin-stat-card__value">{stats.total}</strong>
-        </div>
-        <div className="admin-stat-card admin-stat-card--visible">
-          <span className="admin-stat-card__label">Visibles en web</span>
-          <strong className="admin-stat-card__value">{stats.visible}</strong>
-        </div>
-        <div className="admin-stat-card admin-stat-card--manual">
-          <span className="admin-stat-card__label">Ocultos manualmente</span>
-          <strong className="admin-stat-card__value">{stats.hiddenManual}</strong>
-        </div>
-        <div className="admin-stat-card admin-stat-card--auto">
-          <span className="admin-stat-card__label">Ocultos por regla automática</span>
-          <strong className="admin-stat-card__value">{stats.hiddenAuto}</strong>
-        </div>
-        <div className="admin-stat-card admin-stat-card--category">
-          <span className="admin-stat-card__label">Categorías modificadas</span>
-          <strong className="admin-stat-card__value">{stats.categoryEdited}</strong>
-        </div>
-      </section>
+      <div className="admin-sticky-wrap">
+        <section className="admin-toolbar" aria-label="Controles de catálogo">
+          <div className="admin-toolbar__left">
+            <label
+              htmlFor="admin-select-page"
+              className="admin-select-page"
+              title="Seleccionar o desmarcar los productos visibles en esta página"
+            >
+              <input
+                ref={selectPageCheckboxRef}
+                id="admin-select-page"
+                type="checkbox"
+                className="admin-checkbox"
+                checked={allPageSelected}
+                disabled={pageItemIds.length === 0}
+                onChange={(event) => handleToggleSelectPage(event.target.checked)}
+              />
+              <span>Seleccionar página</span>
+            </label>
 
-      <section className="admin-card admin-filters-card" aria-label="Filtros">
-        <div className="admin-filters-top">
-          <div className="admin-search">
-            <Search size={16} className="admin-search__icon" aria-hidden="true" />
-            <input
-              id="admin-product-search"
-              type="search"
-              className="admin-search__input"
-              placeholder="Buscar por nombre, ID, SKU o marca..."
-              aria-label="Buscar productos"
-              value={searchQuery}
-              onChange={(event) => {
-                setSearchQuery(event.target.value)
-                setVisibleLimit(PAGE_SIZE)
-              }}
-            />
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                className="admin-search__clear"
-                aria-label="Limpiar búsqueda"
-                onClick={() => {
-                  setSearchQuery('')
-                  setVisibleLimit(PAGE_SIZE)
+            <div className="admin-search">
+              <Search size={15} className="admin-search__icon" aria-hidden="true" />
+              <input
+                id="admin-product-search"
+                type="search"
+                className="admin-search__input"
+                placeholder="Buscar nombre, ID, SKU o marca..."
+                aria-label="Buscar productos"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value)
+                  setCurrentPage(1)
                 }}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  className="admin-search__clear"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => {
+                    setSearchQuery('')
+                    setCurrentPage(1)
+                  }}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-          <select
-            id="admin-category-filter"
-            className="admin-select"
-            aria-label="Filtrar por categoría"
-            value={categoryFilter}
-            onChange={(event) => {
-              setCategoryFilter(event.target.value as UnifiedCategoryId | 'all')
-              setVisibleLimit(PAGE_SIZE)
-            }}
-          >
-            <option value="all">Todas las categorías</option>
-            {UNIFIED_CATEGORIES.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="admin-status-pills" role="group" aria-label="Filtros de estado">
-          {STATUS_FILTERS.map((filter) => (
-            <button
-              key={filter.id}
-              type="button"
-              className={`admin-pill ${
-                statusFilter === filter.id ? 'admin-pill--active' : ''
-              }`}
-              onClick={() => {
-                setStatusFilter(filter.id)
-                setVisibleLimit(PAGE_SIZE)
+            <select
+              id="admin-category-filter"
+              className="admin-select admin-toolbar__cat-select"
+              aria-label="Filtrar por categoría"
+              value={categoryFilter}
+              onChange={(event) => {
+                setCategoryFilter(event.target.value as UnifiedCategoryId | 'all')
+                setCurrentPage(1)
               }}
             >
-              {filter.label}
-              {filter.id === 'unsaved' && pendingChanges.changedProductIds.size > 0
-                ? ` (${pendingChanges.changedProductIds.size})`
-                : ''}
-            </button>
-          ))}
-        </div>
+              <option value="all">Todas las categorías</option>
+              {UNIFIED_CATEGORIES.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <p className="admin-results-count" aria-live="polite">
-          Mostrando <strong>{visibleItems.length}</strong> de{' '}
+          <div className="admin-toolbar__right">
+            <div className="admin-toolbar__globals">
+              <label
+                htmlFor="admin-rule-hide-zero-stock"
+                className="admin-mini-rule"
+                title="Ocultar automáticamente en la web los productos con stock efectivo 0"
+              >
+                <input
+                  id="admin-rule-hide-zero-stock"
+                  type="checkbox"
+                  className="admin-switch admin-switch--xs"
+                  checked={draftControls.globalRules.hideZeroStock}
+                  onChange={(event) =>
+                    handleGlobalRuleToggle('hideZeroStock', event.target.checked)
+                  }
+                />
+                <span>Ocultar stock 0</span>
+              </label>
+
+              <label
+                htmlFor="admin-rule-hide-zero-price"
+                className="admin-mini-rule"
+                title="Ocultar automáticamente en la web los productos con precio 0"
+              >
+                <input
+                  id="admin-rule-hide-zero-price"
+                  type="checkbox"
+                  className="admin-switch admin-switch--xs"
+                  checked={draftControls.globalRules.hideZeroPrice}
+                  onChange={(event) =>
+                    handleGlobalRuleToggle('hideZeroPrice', event.target.checked)
+                  }
+                />
+                <span>Ocultar precio 0</span>
+              </label>
+            </div>
+
+            <div className="admin-toolbar__display">
+              <div
+                className="admin-view-toggle"
+                role="group"
+                aria-label="Modo de vista"
+              >
+                <button
+                  type="button"
+                  id="admin-view-grid-btn"
+                  aria-pressed={viewMode === 'grid'}
+                  className={`admin-view-toggle__btn ${
+                    viewMode === 'grid' ? 'admin-view-toggle__btn--active' : ''
+                  }`}
+                  title="Vista en cuadrícula"
+                  onClick={() => handleViewModeChange('grid')}
+                >
+                  <LayoutGrid size={14} aria-hidden="true" />
+                  <span className="admin-view-toggle__label">Cuadrícula</span>
+                </button>
+                <button
+                  type="button"
+                  id="admin-view-table-btn"
+                  aria-pressed={viewMode === 'table'}
+                  className={`admin-view-toggle__btn ${
+                    viewMode === 'table' ? 'admin-view-toggle__btn--active' : ''
+                  }`}
+                  title="Vista en tabla compacta"
+                  onClick={() => handleViewModeChange('table')}
+                >
+                  <List size={14} aria-hidden="true" />
+                  <span className="admin-view-toggle__label">Tabla</span>
+                </button>
+              </div>
+
+              <select
+                id="admin-page-size"
+                className="admin-select admin-select--pagesize"
+                aria-label="Productos por página"
+                value={pageSize}
+                onChange={(event) =>
+                  handlePageSizeChange(Number(event.target.value) as AdminPageSize)
+                }
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} / pág
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </section>
+
+        {allPageSelected && filteredItems.length > pageItems.length && (
+          <div className="admin-select-all-banner" role="status">
+            {!allFilteredSelected ? (
+              <>
+                <span>
+                  Seleccionaste los <strong>{pageItems.length}</strong> productos
+                  de esta página.
+                </span>
+                <button
+                  type="button"
+                  className="admin-link-btn"
+                  onClick={handleSelectAllFiltered}
+                >
+                  Seleccionar los {filteredItems.length} productos de este filtro
+                </button>
+              </>
+            ) : (
+              <span>
+                Todos los <strong>{filteredItems.length}</strong> productos de
+                este filtro están seleccionados.
+              </span>
+            )}
+            <button
+              type="button"
+              className="admin-link-btn admin-link-btn--muted"
+              onClick={clearSelection}
+            >
+              Limpiar selección
+            </button>
+          </div>
+        )}
+
+        {selectedIds.size > 0 && (
+          <section
+            className="admin-bulk-bar"
+            role="region"
+            aria-label="Acciones en bloque"
+          >
+            <div className="admin-bulk-bar__info">
+              <Check size={14} aria-hidden="true" />
+              <strong>
+                {selectedIds.size}{' '}
+                {selectedIds.size === 1 ? 'seleccionado' : 'seleccionados'}
+              </strong>
+            </div>
+
+            {confirmBulkReset ? (
+              <div className="admin-bulk-confirm">
+                <span>
+                  ¿Restablecer <strong>{selectedIds.size}</strong> productos a
+                  Control Facilito?
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm admin-bulk-btn"
+                  onClick={executeBulkReset}
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm admin-bulk-btn"
+                  onClick={() => setConfirmBulkReset(false)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <div className="admin-bulk-bar__controls">
+                <div className="admin-bulk-group">
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    onClick={() => handleBulkVisibility(true)}
+                  >
+                    <EyeOff size={13} aria-hidden="true" />
+                    Ocultar
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    onClick={() => handleBulkVisibility(false)}
+                  >
+                    <Eye size={13} aria-hidden="true" />
+                    Mostrar
+                  </button>
+                </div>
+
+                <div className="admin-bulk-group admin-bulk-group--cat">
+                  <select
+                    aria-label="Categoría para aplicar en bloque"
+                    className="admin-select admin-select--bulk"
+                    value={bulkCategory}
+                    onChange={(event) =>
+                      setBulkCategory(event.target.value as UnifiedCategoryId)
+                    }
+                  >
+                    {UNIFIED_CATEGORIES.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="admin-bulk-action admin-bulk-action--apply"
+                    onClick={handleBulkCategoryApply}
+                  >
+                    Aplicar
+                  </button>
+                </div>
+
+                <div className="admin-bulk-group">
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    title="Marcar seleccionados como destacados"
+                    onClick={() => handleBulkFeatured(true)}
+                  >
+                    <Star size={13} aria-hidden="true" />
+                    Destacar
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    title="Quitar destacado de seleccionados"
+                    onClick={() => handleBulkFeatured(false)}
+                  >
+                    Quitar
+                  </button>
+                </div>
+
+                <div className="admin-bulk-group">
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    title="Marcar seleccionados en oferta especial"
+                    onClick={() => handleBulkOffer(true)}
+                  >
+                    <Tag size={13} aria-hidden="true" />
+                    Oferta
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-bulk-action"
+                    title="Quitar oferta especial de seleccionados"
+                    onClick={() => handleBulkOffer(false)}
+                  >
+                    Quitar
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="admin-bulk-action admin-bulk-action--reset"
+                  onClick={handleBulkResetClick}
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  Restablecer
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="admin-bulk-clear"
+              onClick={clearSelection}
+              title="Limpiar selección (Esc)"
+              aria-label="Limpiar selección"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </section>
+        )}
+      </div>
+
+      <div className="admin-results-row" aria-live="polite">
+        <span>
+          Mostrando <strong>{rangeStart}</strong>–<strong>{rangeEnd}</strong> de{' '}
           <strong>{filteredItems.length}</strong> productos
-        </p>
-      </section>
+        </span>
+        {selectedIds.size > 0 && (
+          <span className="admin-results-hint">
+            Tip: usa <kbd>Shift</kbd> + clic para rangos y <kbd>Esc</kbd> para
+            limpiar
+          </span>
+        )}
+      </div>
 
       {isLoading ? (
         <div className="admin-empty" role="status">
@@ -543,7 +1160,7 @@ export function AdminCatalogTab({
             GitHub.
           </p>
         </div>
-      ) : visibleItems.length === 0 ? (
+      ) : pageItems.length === 0 ? (
         <div className="admin-empty" role="status">
           <p className="admin-empty__title">
             No se encontraron productos con estos filtros
@@ -554,303 +1171,526 @@ export function AdminCatalogTab({
           <button
             type="button"
             className="btn btn-secondary btn-sm"
-            onClick={() => {
-              setSearchQuery('')
-              setStatusFilter('all')
-              setCategoryFilter('all')
-            }}
+            onClick={handleResetFilters}
           >
             Mostrar todos
           </button>
         </div>
-      ) : (
-        <div className="admin-product-list">
-          {visibleItems.map((item) => {
+      ) : viewMode === 'grid' ? (
+        <div className="admin-product-grid">
+          {pageItems.map((item) => {
             const { product, rule } = item
-            const badge = getVisibilityBadge(item.visibility)
-            const isExpanded = expandedIds.has(product.id)
+            const badge = getCompactBadge(item.visibility)
+            const isSelected = selectedIds.has(product.id)
             const isUnsaved = pendingChanges.changedProductIds.has(product.id)
             const isManuallyHidden = rule?.hidden === true
-            const baseCatName =
-              getUnifiedCategoryById(item.baseCategory)?.shortName ??
-              item.baseCategory
+            const isOffer = isEffectiveSpecialOffer(item)
+            const hasExtraSettings =
+              item.stockOverride !== null || Boolean(rule?.note)
             const skuLabel = product.code || product.barcode || ''
 
             return (
               <article
                 key={product.id}
-                className={`admin-product-card ${
-                  !item.isVisible ? 'admin-product-card--hidden' : ''
-                } ${isUnsaved ? 'admin-product-card--unsaved' : ''}`}
+                className={`admin-grid-card ${
+                  !item.isVisible ? 'admin-grid-card--hidden' : ''
+                } ${isUnsaved ? 'admin-grid-card--unsaved' : ''} ${
+                  isSelected ? 'admin-grid-card--selected' : ''
+                }`}
               >
-                <div className="admin-product-card__main">
-                  <div className="admin-product-card__identity">
-                    <img
-                      src={product.image || FALLBACK_IMAGE}
-                      alt={product.name}
-                      width={56}
-                      height={56}
-                      loading="lazy"
-                      className="admin-product-card__thumb"
-                      onError={handleImgError}
-                    />
-                    <div className="admin-product-card__info">
-                      <div className="admin-product-card__badges">
-                        <span className={`admin-badge ${badge.className}`}>
-                          {badge.label}
-                        </span>
-                        {item.categoryModified && (
-                          <span className="admin-badge admin-badge--cat">
-                            Categoría editada
-                          </span>
-                        )}
-                        {item.stockOverride !== null && (
-                          <span className="admin-badge admin-badge--stock">
-                            Stock web: {item.stockOverride}
-                          </span>
-                        )}
-                        {isUnsaved && (
-                          <span className="admin-badge admin-badge--unsaved">
-                            Sin guardar
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="admin-product-card__name">
-                        {product.name}
-                      </h3>
-                      <div className="admin-product-card__meta">
-                        <span>ID: {product.id}</span>
-                        {skuLabel && <span>SKU: {skuLabel}</span>}
-                        <span>{formatCurrency(product.price)}</span>
-                        <span>Stock CF: {product.stock}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="admin-product-card__controls">
-                    <label
-                      htmlFor={`admin-vis-${product.id}`}
-                      className="admin-vis-switch"
-                      title={
-                        isManuallyHidden
-                          ? 'Oculto manualmente en la web'
-                          : 'Permitir que se muestre en la web'
-                      }
-                    >
-                      <span className="admin-vis-switch__label">
-                        {isManuallyHidden ? 'Oculto' : 'Visible'}
-                      </span>
+                <div className="admin-grid-card__top">
+                  <div className="admin-grid-card__top-left">
+                    <label className="admin-check-touch" aria-label={`Seleccionar ${product.name}`}>
                       <input
-                        id={`admin-vis-${product.id}`}
                         type="checkbox"
-                        className="admin-switch"
-                        checked={!isManuallyHidden}
+                        className="admin-checkbox"
+                        checked={isSelected}
+                        onClick={captureShiftKey}
                         onChange={(event) =>
-                          handleVisibilityToggle(
+                          handleToggleProductSelection(
                             product.id,
                             event.target.checked,
                           )
                         }
                       />
                     </label>
+                    <span
+                      className={`admin-badge ${badge.className}`}
+                      title={badge.title}
+                    >
+                      {badge.label}
+                    </span>
+                    {isUnsaved && (
+                      <span className="admin-badge admin-badge--unsaved">
+                        Pendiente
+                      </span>
+                    )}
+                  </div>
 
-                    <select
-                      aria-label={`Categoría de ${product.name}`}
-                      className="admin-select admin-select--compact"
-                      value={item.effectiveCategory}
-                      onChange={(event) =>
-                        handleCategoryChange(
-                          item,
-                          event.target.value as UnifiedCategoryId,
-                        )
+                  <label
+                    htmlFor={`admin-vis-grid-${product.id}`}
+                    className="admin-vis-inline"
+                    title={
+                      isManuallyHidden
+                        ? 'Oculto manualmente — clic para mostrar'
+                        : 'Visible — clic para ocultar'
+                    }
+                  >
+                    <input
+                      id={`admin-vis-grid-${product.id}`}
+                      type="checkbox"
+                      className="admin-switch admin-switch--xs"
+                      checked={!isManuallyHidden}
+                      aria-label={
+                        isManuallyHidden
+                          ? `Mostrar ${product.name}`
+                          : `Ocultar ${product.name}`
                       }
-                    >
-                      {UNIFIED_CATEGORIES.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(event) =>
+                        handleVisibilityToggle(product.id, event.target.checked)
+                      }
+                    />
+                  </label>
+                </div>
 
-                    <button
-                      type="button"
-                      className="admin-adv-btn"
-                      aria-expanded={isExpanded}
-                      onClick={() => toggleExpanded(product.id)}
+                <div className="admin-grid-card__body">
+                  <img
+                    src={product.image || FALLBACK_IMAGE}
+                    alt={product.name}
+                    width={44}
+                    height={44}
+                    loading="lazy"
+                    className="admin-grid-card__thumb"
+                    onError={handleImgError}
+                  />
+                  <div className="admin-grid-card__copy">
+                    <h3
+                      className="admin-grid-card__name"
+                      title={product.name}
                     >
-                      <SlidersHorizontal size={14} aria-hidden="true" />
-                      <span>Ajustes avanzados</span>
-                      {isExpanded ? (
-                        <ChevronUp size={14} aria-hidden="true" />
-                      ) : (
-                        <ChevronDown size={14} aria-hidden="true" />
-                      )}
-                    </button>
+                      {product.name}
+                    </h3>
+                    <div className="admin-grid-card__price-row">
+                      <strong className="admin-grid-card__price">
+                        {formatCurrency(product.price)}
+                      </strong>
+                      <span
+                        className={`admin-stock-pill ${
+                          item.stockOverride !== null
+                            ? 'admin-stock-pill--manual'
+                            : item.effectiveStock <= 0
+                              ? 'admin-stock-pill--zero'
+                              : ''
+                        }`}
+                        title={
+                          item.stockOverride !== null
+                            ? `Stock manual en web (Control Facilito: ${product.stock})`
+                            : `Stock real de Control Facilito: ${product.stock}`
+                        }
+                      >
+                        {item.stockOverride !== null
+                          ? `Manual: ${item.stockOverride}`
+                          : `Stock: ${product.stock}`}
+                      </span>
+                    </div>
+                    <p
+                      className="admin-grid-card__meta"
+                      title={`ID: ${product.id}${skuLabel ? ` · SKU: ${skuLabel}` : ''}${product.brand ? ` · ${product.brand}` : ''}`}
+                    >
+                      #{product.id}
+                      {skuLabel ? ` · ${skuLabel}` : ''}
+                    </p>
                   </div>
                 </div>
 
-                {isExpanded && (
-                  <div className="admin-product-card__advanced">
-                    <div className="admin-adv-grid">
-                      <div className="admin-adv-field">
-                        <label
-                          htmlFor={`admin-stock-${product.id}`}
-                          className="admin-adv-field__label"
-                        >
-                          Stock manual en web
-                        </label>
-                        <input
-                          id={`admin-stock-${product.id}`}
-                          type="number"
-                          min={0}
-                          step={1}
-                          className="admin-adv-input"
-                          placeholder={`Usar Control Facilito (${product.stock})`}
-                          value={
-                            item.stockOverride !== null
-                              ? String(item.stockOverride)
-                              : ''
-                          }
-                          onChange={(event) =>
-                            handleStockOverrideChange(
-                              product.id,
-                              event.target.value,
-                            )
-                          }
-                        />
-                      </div>
+                <select
+                  aria-label={`Categoría de ${product.name}`}
+                  className={`admin-select admin-select--card ${
+                    item.categoryModified ? 'admin-select--edited' : ''
+                  }`}
+                  value={item.effectiveCategory}
+                  onChange={(event) =>
+                    handleCategoryChange(
+                      item,
+                      event.target.value as UnifiedCategoryId,
+                    )
+                  }
+                >
+                  {UNIFIED_CATEGORIES.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
 
-                      <div className="admin-adv-field">
-                        <label
-                          htmlFor={`admin-featured-${product.id}`}
-                          className="admin-adv-field__label"
-                        >
-                          Destacado en portada
-                        </label>
-                        <select
-                          id={`admin-featured-${product.id}`}
-                          className="admin-adv-input"
-                          value={toTriStateValue(rule?.featured)}
-                          onChange={(event) =>
-                            onDraftChange(
-                              updateProductRuleInControls(
-                                draftControls,
-                                product.id,
-                                {
-                                  featured: parseTriStateBoolean(
-                                    event.target.value,
-                                  ),
-                                },
-                              ),
-                            )
-                          }
-                        >
-                          <option value="auto">Automático</option>
-                          <option value="yes">Sí (destacado)</option>
-                          <option value="no">No</option>
-                        </select>
-                      </div>
+                <div className="admin-grid-card__footer">
+                  <div className="admin-quick-chips">
+                    <button
+                      type="button"
+                      aria-pressed={item.effectiveFeatured}
+                      className={`admin-quick-chip ${
+                        item.effectiveFeatured
+                          ? 'admin-quick-chip--featured'
+                          : ''
+                      }`}
+                      title={
+                        item.effectiveFeatured
+                          ? 'Quitar de destacados'
+                          : 'Marcar como destacado'
+                      }
+                      onClick={() => handleQuickFeaturedToggle(item)}
+                    >
+                      <Star
+                        size={12}
+                        fill={item.effectiveFeatured ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                      />
+                      <span>Destacado</span>
+                    </button>
 
-                      <div className="admin-adv-field">
-                        <label
-                          htmlFor={`admin-offer-${product.id}`}
-                          className="admin-adv-field__label"
-                        >
-                          Oferta Especial
-                        </label>
-                        <select
-                          id={`admin-offer-${product.id}`}
-                          className="admin-adv-input"
-                          value={toTriStateValue(rule?.specialOffer)}
-                          onChange={(event) =>
-                            onDraftChange(
-                              updateProductRuleInControls(
-                                draftControls,
-                                product.id,
-                                {
-                                  specialOffer: parseTriStateBoolean(
-                                    event.target.value,
-                                  ),
-                                },
-                              ),
-                            )
-                          }
-                        >
-                          <option value="auto">Automático</option>
-                          <option value="yes">Sí (mostrar en Ofertas)</option>
-                          <option value="no">No</option>
-                        </select>
-                      </div>
-
-                      <div className="admin-adv-field admin-adv-field--wide">
-                        <label
-                          htmlFor={`admin-note-${product.id}`}
-                          className="admin-adv-field__label"
-                        >
-                          Nota interna (no visible para clientes)
-                        </label>
-                        <input
-                          id={`admin-note-${product.id}`}
-                          type="text"
-                          maxLength={400}
-                          className="admin-adv-input"
-                          placeholder="Ej. Sin stock físico hasta el lunes, revisar categoría..."
-                          value={rule?.note ?? ''}
-                          onChange={(event) =>
-                            onDraftChange(
-                              updateProductRuleInControls(
-                                draftControls,
-                                product.id,
-                                { note: event.target.value },
-                              ),
-                            )
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className="admin-adv-footer">
-                      <span className="admin-adv-hint">
-                        Categoría base (mapa/API):{' '}
-                        <strong>{baseCatName}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={!rule}
-                        onClick={() =>
-                          onDraftChange(
-                            resetProductRuleInControls(
-                              draftControls,
-                              product.id,
-                            ),
-                          )
-                        }
-                      >
-                        <RotateCcw size={14} aria-hidden="true" />
-                        Restablecer a Control Facilito
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      aria-pressed={isOffer}
+                      className={`admin-quick-chip ${
+                        isOffer ? 'admin-quick-chip--offer' : ''
+                      }`}
+                      title={
+                        isOffer
+                          ? 'Quitar de ofertas especiales'
+                          : 'Marcar como oferta especial'
+                      }
+                      onClick={() => handleQuickOfferToggle(item)}
+                    >
+                      <Tag size={12} aria-hidden="true" />
+                      <span>Oferta</span>
+                    </button>
                   </div>
-                )}
+
+                  <button
+                    type="button"
+                    className="admin-settings-btn"
+                    onClick={() => setDrawerProductId(product.id)}
+                    title={
+                      hasExtraSettings
+                        ? 'Abrir ajustes (tiene stock manual o nota interna)'
+                        : 'Abrir ajustes avanzados'
+                    }
+                  >
+                    <SlidersHorizontal size={13} aria-hidden="true" />
+                    <span>Ajustes</span>
+                    {hasExtraSettings && (
+                      <span
+                        className="admin-settings-dot"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                </div>
               </article>
             )
           })}
+        </div>
+      ) : (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th className="admin-table__col-check">
+                  <span className="sr-only">Seleccionar</span>
+                </th>
+                <th>Producto</th>
+                <th className="admin-table__col-num">Precio</th>
+                <th className="admin-table__col-num">Stock</th>
+                <th>Visibilidad</th>
+                <th>Categoría</th>
+                <th className="admin-table__col-quick">Rápidos</th>
+                <th className="admin-table__col-actions">
+                  <span className="sr-only">Ajustes</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageItems.map((item) => {
+                const { product, rule } = item
+                const badge = getCompactBadge(item.visibility)
+                const isSelected = selectedIds.has(product.id)
+                const isUnsaved = pendingChanges.changedProductIds.has(
+                  product.id,
+                )
+                const isManuallyHidden = rule?.hidden === true
+                const isOffer = isEffectiveSpecialOffer(item)
+                const hasExtraSettings =
+                  item.stockOverride !== null || Boolean(rule?.note)
+                const skuLabel = product.code || product.barcode || ''
 
-          {remainingCount > 0 && (
-            <div className="admin-load-more">
-              <button
-                type="button"
-                id="admin-load-more-btn"
-                className="btn btn-secondary"
-                onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
-              >
-                Mostrar más productos ({remainingCount} restantes)
-              </button>
-            </div>
-          )}
+                return (
+                  <tr
+                    key={product.id}
+                    className={`admin-table__row ${
+                      !item.isVisible ? 'admin-table__row--hidden' : ''
+                    } ${isUnsaved ? 'admin-table__row--unsaved' : ''} ${
+                      isSelected ? 'admin-table__row--selected' : ''
+                    }`}
+                  >
+                    <td className="admin-table__col-check">
+                      <label
+                        className="admin-check-touch"
+                        aria-label={`Seleccionar ${product.name}`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="admin-checkbox"
+                          checked={isSelected}
+                          onClick={captureShiftKey}
+                          onChange={(event) =>
+                            handleToggleProductSelection(
+                              product.id,
+                              event.target.checked,
+                            )
+                          }
+                        />
+                      </label>
+                    </td>
+                    <td>
+                      <div className="admin-table__product">
+                        <img
+                          src={product.image || FALLBACK_IMAGE}
+                          alt=""
+                          width={32}
+                          height={32}
+                          loading="lazy"
+                          className="admin-table__thumb"
+                          onError={handleImgError}
+                        />
+                        <div className="admin-table__product-copy">
+                          <span
+                            className="admin-table__name"
+                            title={product.name}
+                          >
+                            {product.name}
+                          </span>
+                          <span className="admin-table__meta">
+                            #{product.id}
+                            {skuLabel ? ` · ${skuLabel}` : ''}
+                            {product.brand ? ` · ${product.brand}` : ''}
+                            {isUnsaved && (
+                              <span className="admin-table__unsaved-tag">
+                                Pendiente
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="admin-table__col-num">
+                      <strong className="admin-table__price">
+                        {formatCurrency(product.price)}
+                      </strong>
+                    </td>
+                    <td className="admin-table__col-num">
+                      <span
+                        className={`admin-stock-pill ${
+                          item.stockOverride !== null
+                            ? 'admin-stock-pill--manual'
+                            : item.effectiveStock <= 0
+                              ? 'admin-stock-pill--zero'
+                              : ''
+                        }`}
+                        title={
+                          item.stockOverride !== null
+                            ? `Stock manual (Control Facilito: ${product.stock})`
+                            : `Stock Control Facilito: ${product.stock}`
+                        }
+                      >
+                        {item.stockOverride !== null
+                          ? `M: ${item.stockOverride}`
+                          : product.stock}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="admin-table__vis">
+                        <input
+                          id={`admin-vis-tbl-${product.id}`}
+                          type="checkbox"
+                          className="admin-switch admin-switch--xs"
+                          checked={!isManuallyHidden}
+                          aria-label={
+                            isManuallyHidden
+                              ? `Mostrar ${product.name}`
+                              : `Ocultar ${product.name}`
+                          }
+                          onChange={(event) =>
+                            handleVisibilityToggle(
+                              product.id,
+                              event.target.checked,
+                            )
+                          }
+                        />
+                        <span
+                          className={`admin-badge ${badge.className}`}
+                          title={badge.title}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Categoría de ${product.name}`}
+                        className={`admin-select admin-select--table ${
+                          item.categoryModified ? 'admin-select--edited' : ''
+                        }`}
+                        value={item.effectiveCategory}
+                        onChange={(event) =>
+                          handleCategoryChange(
+                            item,
+                            event.target.value as UnifiedCategoryId,
+                          )
+                        }
+                      >
+                        {UNIFIED_CATEGORIES.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="admin-table__col-quick">
+                      <div className="admin-table__quick-btns">
+                        <button
+                          type="button"
+                          aria-pressed={item.effectiveFeatured}
+                          className={`admin-icon-chip ${
+                            item.effectiveFeatured
+                              ? 'admin-icon-chip--featured'
+                              : ''
+                          }`}
+                          title={
+                            item.effectiveFeatured
+                              ? 'Quitar destacado'
+                              : 'Marcar destacado'
+                          }
+                          aria-label={`Destacado: ${product.name}`}
+                          onClick={() => handleQuickFeaturedToggle(item)}
+                        >
+                          <Star
+                            size={13}
+                            fill={
+                              item.effectiveFeatured ? 'currentColor' : 'none'
+                            }
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={isOffer}
+                          className={`admin-icon-chip ${
+                            isOffer ? 'admin-icon-chip--offer' : ''
+                          }`}
+                          title={
+                            isOffer ? 'Quitar oferta' : 'Marcar oferta especial'
+                          }
+                          aria-label={`Oferta: ${product.name}`}
+                          onClick={() => handleQuickOfferToggle(item)}
+                        >
+                          <Tag size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                    <td className="admin-table__col-actions">
+                      <button
+                        type="button"
+                        className="admin-settings-btn admin-settings-btn--compact"
+                        onClick={() => setDrawerProductId(product.id)}
+                        title="Abrir ajustes avanzados"
+                        aria-label={`Ajustes de ${product.name}`}
+                      >
+                        <SlidersHorizontal size={13} aria-hidden="true" />
+                        {hasExtraSettings && (
+                          <span
+                            className="admin-settings-dot"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
+
+      {!isLoading && filteredItems.length > 0 && totalPages > 1 && (
+        <nav className="admin-pagination" aria-label="Paginación de productos">
+          <button
+            type="button"
+            className="admin-page-btn"
+            disabled={safePage <= 1}
+            onClick={() => {
+              setCurrentPage((prev) => Math.max(1, prev - 1))
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+            Anterior
+          </button>
+
+          <div className="admin-page-numbers">
+            {pageNumbers.map((entry, index) =>
+              entry === 'ellipsis' ? (
+                <span key={`ellipsis-${index}`} className="admin-page-ellipsis">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={entry}
+                  type="button"
+                  aria-current={entry === safePage ? 'page' : undefined}
+                  className={`admin-page-btn admin-page-btn--num ${
+                    entry === safePage ? 'admin-page-btn--active' : ''
+                  }`}
+                  onClick={() => {
+                    setCurrentPage(entry)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  {entry}
+                </button>
+              ),
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="admin-page-btn"
+            disabled={safePage >= totalPages}
+            onClick={() => {
+              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            Siguiente
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        </nav>
+      )}
+
+      <AdminProductDrawer
+        item={drawerItem}
+        isUnsaved={
+          drawerItem
+            ? pendingChanges.changedProductIds.has(drawerItem.product.id)
+            : false
+        }
+        onClose={() => setDrawerProductId(null)}
+        onVisibilityChange={handleVisibilityToggle}
+        onCategoryChange={handleCategoryChange}
+        onStockOverrideChange={handleStockOverrideChange}
+        onRulePatch={handleRulePatch}
+        onReset={handleResetProduct}
+      />
 
       {pendingChanges.total > 0 && (
         <div

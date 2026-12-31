@@ -27,6 +27,14 @@ import type {
   CatalogControlsFile,
   ControllableProductInput,
 } from '../../src/config/catalogControls.js'
+import {
+  bulkResetProductRules,
+  bulkSetCategory,
+  bulkSetFeatured,
+  bulkSetSpecialOffer,
+  bulkSetVisibility,
+  computeRangeSelection,
+} from '../../src/utils/adminBulkActions.js'
 
 const TEST_ENV: NodeJS.ProcessEnv = {
   ADMIN_USERNAME: 'admin-pharma',
@@ -507,5 +515,160 @@ describe('Vercel Serverless /api/admin — sesión firmada y GitHub Contents API
     const conflictText = await conflictRes.text()
     assert.match(conflictText, /"conflict":true/)
     assert.equal(conflictText.includes(TEST_ENV.GITHUB_TOKEN!), false)
+  })
+})
+
+describe('adminBulkActions — acciones en bloque y selección de rango', () => {
+  it('oculta y vuelve a mostrar múltiples productos podando entradas vacías', () => {
+    const base = createDefaultCatalogControls()
+    const hidden = bulkSetVisibility(
+      base,
+      ['567645', '290118', '567645', '   '],
+      true,
+      '2026-12-31T10:00:00.000Z',
+    )
+    assert.equal(hidden.products['567645']?.hidden, true)
+    assert.equal(hidden.products['290118']?.hidden, true)
+    assert.equal(Object.keys(hidden.products).length, 2)
+    assert.equal(countPendingControlChanges(base, hidden).total, 2)
+
+    // Volver a mostrar debe podar entradas sin otras reglas
+    const restored = bulkSetVisibility(
+      hidden,
+      ['567645', '290118'],
+      false,
+      '2026-12-31T10:05:00.000Z',
+    )
+    assert.deepEqual(restored.products, {})
+    assert.equal(countPendingControlChanges(base, restored).total, 0)
+
+    const validation = validateAndNormalizeCatalogControls(hidden)
+    assert.equal(validation.ok, true)
+  })
+
+  it('cambia categoría en lote aplicando overrides y podando cuando coincide con la base', () => {
+    const base = createDefaultCatalogControls()
+    const baseCategories = new Map([
+      ['567645', 'medicamentos' as const],
+      ['290118', 'medicamentos' as const],
+      ['999001', 'cuidado-personal' as const],
+    ])
+
+    const updated = bulkSetCategory(
+      base,
+      ['567645', '999001'],
+      'dermocosmetica',
+      baseCategories,
+      '2026-12-31T10:10:00.000Z',
+    )
+    assert.equal(updated.products['567645']?.category, 'dermocosmetica')
+    assert.equal(updated.products['999001']?.category, 'dermocosmetica')
+
+    // Cambiar 567645 y 999001 a 'medicamentos' poda 567645 (ya es medicamentos en la base) y conserva 999001
+    const revertedOne = bulkSetCategory(
+      updated,
+      ['567645', '999001'],
+      'medicamentos',
+      baseCategories,
+      '2026-12-31T10:15:00.000Z',
+    )
+    assert.equal('567645' in revertedOne.products, false)
+    assert.equal(revertedOne.products['999001']?.category, 'medicamentos')
+
+    const validation = validateAndNormalizeCatalogControls(revertedOne)
+    assert.equal(validation.ok, true)
+  })
+
+  it('marca, quita y limpia destacado y oferta especial en lote respetando estado base', () => {
+    const base = createDefaultCatalogControls()
+    const baseFeatured = new Map([
+      ['567645', false],
+      ['999002', true],
+    ])
+    const baseOffers = {
+      '567645': false,
+      '290118': true,
+    }
+
+    // Marcar destacado: 567645 se guarda true, 999002 se poda porque ya era true en base
+    const markedFeatured = bulkSetFeatured(
+      base,
+      ['567645', '999002'],
+      true,
+      baseFeatured,
+    )
+    assert.equal(markedFeatured.products['567645']?.featured, true)
+    assert.equal('999002' in markedFeatured.products, false)
+
+    // Quitar destacado: 567645 se poda porque su base es false; 999002 guarda false explícito
+    const removedFeatured = bulkSetFeatured(
+      markedFeatured,
+      ['567645', '999002'],
+      false,
+      baseFeatured,
+    )
+    assert.equal('567645' in removedFeatured.products, false)
+    assert.equal(removedFeatured.products['999002']?.featured, false)
+
+    // Limpiar destacado (null) poda ambos
+    const clearedFeatured = bulkSetFeatured(
+      removedFeatured,
+      ['567645', '999002'],
+      null,
+      baseFeatured,
+    )
+    assert.deepEqual(clearedFeatured.products, {})
+
+    // Oferta especial: marcar true, quitar false, limpiar null
+    const markedOffer = bulkSetSpecialOffer(
+      base,
+      ['567645', '290118'],
+      true,
+      baseOffers,
+    )
+    assert.equal(markedOffer.products['567645']?.specialOffer, true)
+    assert.equal('290118' in markedOffer.products, false)
+
+    const removedOffer = bulkSetSpecialOffer(
+      markedOffer,
+      ['567645', '290118'],
+      false,
+      baseOffers,
+    )
+    assert.equal('567645' in removedOffer.products, false)
+    assert.equal(removedOffer.products['290118']?.specialOffer, false)
+
+    const clearedOffer = bulkSetSpecialOffer(
+      removedOffer,
+      ['567645', '290118'],
+      null,
+      baseOffers,
+    )
+    assert.deepEqual(clearedOffer.products, {})
+
+    const validation = validateAndNormalizeCatalogControls(removedOffer)
+    assert.equal(validation.ok, true)
+  })
+
+  it('restablece reglas en lote solo para los productos seleccionados', () => {
+    let controls = createDefaultCatalogControls()
+    controls = bulkSetVisibility(controls, ['567645', '290118', '999002'], true)
+    controls = bulkSetCategory(controls, ['567645', '999002'], 'dermocosmetica')
+
+    const afterReset = bulkResetProductRules(controls, ['567645', '999002'])
+    assert.equal('567645' in afterReset.products, false)
+    assert.equal('999002' in afterReset.products, false)
+    assert.equal(afterReset.products['290118']?.hidden, true)
+    assert.equal(countPendingControlChanges(createDefaultCatalogControls(), afterReset).total, 1)
+  })
+
+  it('calcula selección de rango hacia adelante, hacia atrás y sin ancla', () => {
+    const ordered = ['a', 'b', 'c', 'd', 'e']
+    assert.deepEqual(computeRangeSelection(ordered, 'b', 'd'), ['b', 'c', 'd'])
+    assert.deepEqual(computeRangeSelection(ordered, 'd', 'b'), ['b', 'c', 'd'])
+    assert.deepEqual(computeRangeSelection(ordered, 'c', 'c'), ['c'])
+    assert.deepEqual(computeRangeSelection(ordered, null, 'c'), ['c'])
+    assert.deepEqual(computeRangeSelection(ordered, 'missing', 'c'), ['c'])
+    assert.deepEqual(computeRangeSelection(ordered, 'b', 'outside'), ['outside'])
   })
 })
