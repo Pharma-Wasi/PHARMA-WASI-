@@ -129,6 +129,16 @@ export default function HomePage() {
       >
         <div className="container">
           <div className="home-community__card">
+            <img
+              src="/images/wasi-sentado.webp"
+              alt=""
+              aria-hidden="true"
+              className="home-community__wasi"
+              width={54}
+              height={92}
+              loading="lazy"
+              decoding="async"
+            />
             <div className="home-community__copy">
               <span className="home-community__eyebrow">
                 Comunidad Pharma-Wasi
