@@ -134,7 +134,7 @@ export default function HomePage() {
               alt=""
               aria-hidden="true"
               className="home-community__wasi"
-              width={54}
+              width={77}
               height={92}
               loading="lazy"
               decoding="async"

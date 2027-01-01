@@ -153,7 +153,7 @@
   z-index: 3;
   display: block;
   width: auto;
-  height: 76px;
+  height: 74px;
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 4px 6px rgba(10, 37, 64, 0.14));
@@ -178,7 +178,7 @@
 
 .home-community__copy {
   min-width: 0;
-  padding-right: 54px;
+  padding-right: 72px;
 }
 
 .home-community__eyebrow {
@@ -274,7 +274,7 @@
 
   .home-community__wasi {
     height: 92px;
-    top: -72px;
-    right: 88px;
+    top: -76px;
+    right: 77px;
   }
 }
