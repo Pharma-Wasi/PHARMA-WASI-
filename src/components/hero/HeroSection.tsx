@@ -64,17 +64,15 @@ export function HeroSection() {
           </p>
 
           <div className="hero__search-wrap">
-            <div className="hero__wasi-slot" aria-hidden="true">
-              <img
-                src="/images/wasi-hero.webp"
-                alt=""
-                aria-hidden="true"
-                className="hero__wasi"
-                width={64}
-                height={102}
-                decoding="async"
-              />
-            </div>
+            <img
+              src="/images/wasi-catalog-peek.webp"
+              alt=""
+              aria-hidden="true"
+              className="hero__wasi"
+              width={86}
+              height={73}
+              decoding="async"
+            />
 
             <form
               className="hero__search"
