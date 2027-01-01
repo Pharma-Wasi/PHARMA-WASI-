@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import type { FormEvent } from 'react'
+import { ChevronRight, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProductCatalog } from '@/components/catalog/ProductCatalog'
 import { UiIcon3D } from '@/components/common/UiIcon3D'
@@ -77,7 +78,7 @@ export default function CatalogPage() {
 
     const updated = new URLSearchParams()
     if (next.query.trim()) {
-      updated.set('q', next.query.trim())
+      updated.set('q', next.query)
     }
     if (next.category !== 'all') {
       updated.set('categoria', next.category)
@@ -102,6 +103,11 @@ export default function CatalogPage() {
     setSearchParams(updated, { replace: true })
   }
 
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    handleFiltersChange({ ...filters, query: filters.query.trim() })
+  }
+
   function handleResetFilters() {
     setSort('featured')
     setSearchParams({}, { replace: true })
@@ -121,13 +127,75 @@ export default function CatalogPage() {
         </nav>
 
         <header className="catalog-page__header">
-          <h1 className="catalog-page__title">
-            Medicamentos y cuidado para tu hogar
-          </h1>
-          <p className="catalog-page__subtitle">
-            Filtra por categoría, marca o descripción con precios actualizados
-            en bolivianos (Bs.).
-          </p>
+          <div className="catalog-page__header-top">
+            <div className="catalog-page__heading-group">
+              <h1 className="catalog-page__title">
+                Medicamentos y cuidado para tu hogar
+              </h1>
+              <p className="catalog-page__subtitle">
+                Filtra por categoría, marca o descripción con precios
+                actualizados en bolivianos (Bs.).
+              </p>
+            </div>
+
+            <div className="catalog-search-wrap">
+              <img
+                src="/images/wasi-catalog-peek.webp"
+                alt=""
+                aria-hidden="true"
+                className="catalog-search__wasi"
+                width={88}
+                height={75}
+                decoding="async"
+              />
+              <form
+                className="catalog-search"
+                role="search"
+                onSubmit={handleSearchSubmit}
+                aria-label="Buscar productos en el catálogo de Pharma-Wasi"
+              >
+                <Search
+                  size={18}
+                  className="catalog-search__icon"
+                  aria-hidden="true"
+                />
+                <input
+                  id="catalog-search-input"
+                  type="search"
+                  className="catalog-search__input"
+                  placeholder="Buscar productos o marcas..."
+                  value={filters.query}
+                  onChange={(event) =>
+                    handleFiltersChange({
+                      ...filters,
+                      query: event.target.value,
+                    })
+                  }
+                  aria-label="Buscar productos en el catálogo"
+                />
+                {filters.query.length > 0 && (
+                  <button
+                    type="button"
+                    id="catalog-search-clear-btn"
+                    className="catalog-search__clear"
+                    aria-label="Limpiar búsqueda"
+                    onClick={() =>
+                      handleFiltersChange({ ...filters, query: '' })
+                    }
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  id="catalog-search-btn"
+                  className="btn btn-primary catalog-search__btn"
+                >
+                  Buscar
+                </button>
+              </form>
+            </div>
+          </div>
 
           <div
             className="catalog-info-strip"
