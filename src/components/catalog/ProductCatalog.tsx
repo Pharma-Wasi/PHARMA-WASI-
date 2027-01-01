@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { WasiEmptyState } from '@/components/common/WasiEmptyState'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { UNIFIED_CATEGORIES, getUnifiedCategoryById } from '@/config/categories'
 import type { UnifiedCategoryId } from '@/config/categories'
@@ -548,23 +549,33 @@ export function ProductCatalog({
             )}
           </>
         ) : (
-          <div className="catalog__empty" role="status">
-            <h2 className="catalog__empty-title">
-              No encontramos productos con esos filtros
-            </h2>
-            <p className="catalog__empty-text">
-              Prueba con otro término o limpia los filtros para ver todo el
-              catálogo disponible.
-            </p>
-            <button
-              type="button"
-              id="catalog-empty-reset-btn"
-              className="btn btn-primary"
-              onClick={onResetFilters}
-            >
-              Limpiar filtros
-            </button>
-          </div>
+          <WasiEmptyState
+            searchTerm={filters.query.trim() || undefined}
+            whatsappTopic={
+              !filters.query.trim()
+                ? (() => {
+                    const parts: string[] = []
+                    if (filters.category !== 'all') {
+                      const cat = getUnifiedCategoryById(filters.category)
+                      parts.push(`categoría "${cat?.name ?? filters.category}"`)
+                    }
+                    if (selectedBrands.length > 0) {
+                      parts.push(`marca "${selectedBrands.join(', ')}"`)
+                    }
+                    if (parts.length > 0) {
+                      return `estoy buscando productos de ${parts.join(' y ')} que no aparecieron en el catálogo web. ¿Me pueden ayudar a verificar disponibilidad?`
+                    }
+                    return undefined
+                  })()
+                : undefined
+            }
+            secondaryLabel={
+              filters.query.trim() ? 'Limpiar búsqueda' : 'Ver catálogo completo'
+            }
+            onSecondaryClick={onResetFilters}
+            secondaryButtonId="catalog-empty-reset-btn"
+            variant="card"
+          />
         )}
       </div>
     </div>

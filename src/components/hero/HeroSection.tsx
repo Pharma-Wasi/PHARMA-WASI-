@@ -63,34 +63,48 @@ export function HeroSection() {
             tu pedido y te asesoramos por WhatsApp.
           </p>
 
-          <form
-            className="hero__search"
-            role="search"
-            onSubmit={handleSubmit}
-            aria-label="Buscar medicamentos en Pharma-Wasi"
-          >
-            <Search
-              className="hero__search-icon"
-              size={20}
-              aria-hidden="true"
-            />
-            <input
-              id="hero-search-input"
-              type="search"
-              className="hero__search-input"
-              placeholder="Busca tu medicamento..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Busca tu medicamento"
-            />
-            <button
-              type="submit"
-              id="hero-search-btn"
-              className="btn btn-primary hero__search-btn"
+          <div className="hero__search-wrap">
+            <div className="hero__wasi-slot" aria-hidden="true">
+              <img
+                src="/images/wasi-hero.webp"
+                alt=""
+                aria-hidden="true"
+                className="hero__wasi"
+                width={64}
+                height={102}
+                decoding="async"
+              />
+            </div>
+
+            <form
+              className="hero__search"
+              role="search"
+              onSubmit={handleSubmit}
+              aria-label="Buscar medicamentos en Pharma-Wasi"
             >
-              Buscar
-            </button>
-          </form>
+              <Search
+                className="hero__search-icon"
+                size={20}
+                aria-hidden="true"
+              />
+              <input
+                id="hero-search-input"
+                type="search"
+                className="hero__search-input"
+                placeholder="Busca tu medicamento..."
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Busca tu medicamento"
+              />
+              <button
+                type="submit"
+                id="hero-search-btn"
+                className="btn btn-primary hero__search-btn"
+              >
+                Buscar
+              </button>
+            </form>
+          </div>
 
           <div className="hero__trust-groups" aria-label="Servicios y beneficios de Pharma-Wasi">
             <ul className="hero__trust-row">

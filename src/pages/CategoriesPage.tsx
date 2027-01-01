@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowRight, ChevronRight, Search, Star, Tag } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CategoryIllustration } from '@/components/common/CategoryIcons'
+import { WasiEmptyState } from '@/components/common/WasiEmptyState'
 import { APP_CONFIG } from '@/config/app.config'
 import {
   UNIFIED_CATEGORIES,
@@ -356,23 +357,24 @@ export default function CategoriesPage() {
             })}
           </div>
         ) : (
-          <div className="categories-empty" role="status">
-            <p className="categories-empty__title">
-              No encontramos categorías para «{searchValue}».
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                setSearchValue('')
-                setActivePill('all')
-                setOnlyOffers(false)
-                setOnlyFeatured(false)
-              }}
-            >
-              Ver las 9 categorías
-            </button>
-          </div>
+          <WasiEmptyState
+            searchTerm={searchValue.trim() || undefined}
+            title={
+              searchValue.trim()
+                ? `No encontramos resultados para "${searchValue.trim()}"`
+                : 'No encontramos categorías con esos filtros'
+            }
+            secondaryLabel={
+              searchValue.trim() ? 'Limpiar búsqueda' : 'Ver catálogo completo'
+            }
+            onSecondaryClick={() => {
+              setSearchValue('')
+              setActivePill('all')
+              setOnlyOffers(false)
+              setOnlyFeatured(false)
+            }}
+            variant="card"
+          />
         )}
       </div>
     </div>

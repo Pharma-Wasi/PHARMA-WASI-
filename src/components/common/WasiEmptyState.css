@@ -1,0 +1,123 @@
+.wasi-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.72rem;
+  width: 100%;
+  background-color: #ffffff;
+}
+
+.wasi-empty--card {
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2rem);
+  border-radius: 20px;
+  border: 1px solid #dbeafe;
+  box-shadow: 0 8px 26px -14px rgba(10, 37, 64, 0.12);
+}
+
+.wasi-empty--page {
+  max-width: 640px;
+  margin: clamp(2rem, 5vw, 3.5rem) auto;
+  padding: clamp(2.25rem, 5vw, 3.5rem) clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 24px;
+  border: 1px solid #dbeafe;
+  box-shadow: 0 12px 32px -16px rgba(10, 37, 64, 0.14);
+}
+
+.wasi-empty__visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.75rem 0;
+  margin-bottom: 0.25rem;
+}
+
+.wasi-empty__visual::before {
+  content: '';
+  position: absolute;
+  inset: 8% 0 2% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 52%,
+    rgba(224, 242, 254, 0.85) 0%,
+    rgba(240, 249, 255, 0.45) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wasi-empty__image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 120px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.wasi-empty__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.wasi-empty__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.18rem, 1.02rem + 0.6vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-navy-900);
+  max-width: 28ch;
+}
+
+.wasi-empty__subtitle {
+  max-width: 48ch;
+  font-size: clamp(0.86rem, 0.82rem + 0.16vw, 0.94rem);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.wasi-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.55rem;
+  width: 100%;
+}
+
+.wasi-empty__btn {
+  min-height: 44px;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .wasi-empty__image {
+    height: 148px;
+  }
+}
+
+@media (max-width: 440px) {
+  .wasi-empty__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wasi-empty__btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

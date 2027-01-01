@@ -2,7 +2,6 @@ import type { SyntheticEvent } from 'react'
 import { useEffect, useState } from 'react'
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   Minus,
   Plus,
@@ -13,6 +12,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { PageLoader } from '@/components/common/PageLoader'
 import { UiIcon3D } from '@/components/common/UiIcon3D'
+import { WasiEmptyState } from '@/components/common/WasiEmptyState'
 import { WhatsAppIcon3D } from '@/components/common/WhatsAppIcon3D'
 import { useCart } from '@/hooks/useCart'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -95,17 +95,25 @@ export default function ProductDetailPage() {
   }
 
   if (!product) {
+    const cleanSlugLabel = slug
+      .trim()
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
     return (
-      <section className="container detail-not-found">
-        <h1 className="detail-not-found__title">Producto no disponible</h1>
-        <p className="detail-not-found__text">
-          Este producto no se encuentra disponible en este momento o el enlace
-          ha cambiado. Explora otras opciones disponibles en nuestro catálogo.
-        </p>
-        <Link to="/catalogo" className="btn btn-primary">
-          <ArrowLeft size={16} aria-hidden="true" />
-          Volver al catálogo
-        </Link>
+      <section className="container">
+        <WasiEmptyState
+          headingAs="h1"
+          variant="page"
+          badge="Producto no disponible"
+          title="No encontramos este producto"
+          whatsappTopic={
+            cleanSlugLabel
+              ? `intenté ver "${cleanSlugLabel}" en su tienda web y aparece como no disponible. ¿Me pueden confirmar si tienen stock o alguna alternativa?`
+              : undefined
+          }
+          secondaryLabel="Ver catálogo completo"
+          secondaryTo="/catalogo"
+        />
       </section>
     )
   }
